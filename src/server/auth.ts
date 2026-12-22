@@ -6,8 +6,8 @@
 import { createServerFn } from '@tanstack/react-start'
 import { redirect } from '@tanstack/react-router'
 import { mockSession } from './mock-data'
-import { isSessionValid, useAppSession } from './session'
-import type { SessionData } from './session'
+import { isSessionValid, toClientSession, useAppSession } from './session'
+import type { ClientSession } from './session'
 import { JMAPClientError, discoverJMAPSession } from '@/lib/jmap/client'
 
 const BYPASS_AUTH = process.env.BYPASS_AUTH === 'true'
@@ -74,12 +74,12 @@ export const logoutFn = createServerFn({ method: 'POST' }).handler(async () => {
 })
 
 /**
- * Get current session data
+ * Get current session data safe for the browser
  * Returns null if not authenticated
  */
 export const getSessionFn = createServerFn({ method: 'GET' }).handler(
-  async (): Promise<SessionData | null> => {
-    if (BYPASS_AUTH) return mockSession
+  async (): Promise<ClientSession | null> => {
+    if (BYPASS_AUTH) return toClientSession(mockSession)
 
     const session = await useAppSession()
 
@@ -87,7 +87,7 @@ export const getSessionFn = createServerFn({ method: 'GET' }).handler(
       return null
     }
 
-    return session.data
+    return toClientSession(session.data)
   },
 )
 
@@ -96,8 +96,8 @@ export const getSessionFn = createServerFn({ method: 'GET' }).handler(
  * Used in route beforeLoad to protect routes
  */
 export const requireAuthFn = createServerFn({ method: 'GET' }).handler(
-  async (): Promise<SessionData> => {
-    if (BYPASS_AUTH) return mockSession
+  async (): Promise<ClientSession> => {
+    if (BYPASS_AUTH) return toClientSession(mockSession)
 
     const session = await useAppSession()
 
@@ -105,6 +105,6 @@ export const requireAuthFn = createServerFn({ method: 'GET' }).handler(
       throw redirect({ to: '/login' })
     }
 
-    return session.data
+    return toClientSession(session.data)
   },
 )
