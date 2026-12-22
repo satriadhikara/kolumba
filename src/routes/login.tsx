@@ -1,7 +1,11 @@
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons'
 import { getSessionFn, loginFn } from '@/server/auth'
+import { Brand } from '@/components/brand'
+import { Plumage } from '@/components/plumage'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 
 export const Route = createFileRoute('/login')({
@@ -17,6 +21,8 @@ export const Route = createFileRoute('/login')({
 
 function LoginPage() {
   const navigate = useNavigate()
+  const password = useRef<HTMLInputElement>(null)
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
@@ -26,112 +32,105 @@ function LoginPage() {
     setIsLoading(true)
 
     const formData = new FormData(e.currentTarget)
-    const username = formData.get('username') as string
-    const password = formData.get('password') as string
 
     try {
-      const result = await loginFn({ data: { username, password } })
+      const result = await loginFn({
+        data: {
+          username: formData.get('username') as string,
+          password: formData.get('password') as string,
+        },
+      })
 
       if (result.error) {
         setError(result.error)
+        password.current?.select()
       } else {
-        navigate({ to: '/mail/$mailboxId', params: { mailboxId: 'inbox' } })
+        await navigate({
+          to: '/mail/$mailboxId',
+          params: { mailboxId: 'inbox' },
+        })
       }
-    } catch (err) {
-      setError('An unexpected error occurred')
+    } catch {
+      setError('Kolumba did not answer. Check your connection and try again.')
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left panel — branding */}
-      <div className="hidden lg:flex lg:w-[55%] relative bg-gradient-to-br from-primary via-primary/90 to-primary/70 items-center justify-center p-12 overflow-hidden">
-        {/* Decorative blur circles */}
-        <div className="absolute top-1/4 -left-20 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl" />
+    <main className="flex min-h-dvh flex-col bg-card text-card-foreground md:flex-row">
+      <Plumage className="h-[26dvh] w-full shrink-0 bg-sidebar [--bar-a:oklch(0.33_0.035_255)] [--bar-b:oklch(0.27_0.03_258)] [--edge:oklch(0.9_0.015_242/0.35)] [--vane-a:oklch(0.8_0.024_242)] [--vane-b:oklch(0.7_0.03_245)] md:h-auto md:w-[46%] lg:w-[54%] dark:[--bar-a:oklch(0.17_0.015_255)] dark:[--bar-b:oklch(0.14_0.012_258)] dark:[--edge:oklch(0.62_0.03_245/0.3)] dark:[--vane-a:oklch(0.43_0.03_245)] dark:[--vane-b:oklch(0.34_0.028_248)]" />
 
-        <div className="relative z-10 max-w-lg">
-          <h1 className="text-5xl font-bold tracking-tighter text-white mb-4">
-            Kolumba
+      <div className="flex flex-1 flex-col px-6 pt-7 pb-10 md:px-12 md:pt-10 lg:px-16">
+        <Brand />
+        <div className="w-full max-w-sm pt-10 md:my-auto md:py-10">
+          <h1 className="text-[2rem] leading-[1.15] font-semibold text-balance lg:text-[2.5rem]">
+            Sign in to your mail
           </h1>
-          <p className="text-xl text-white/70 font-light">
-            Your mail, beautifully.
+          <p className="mt-2 text-muted-foreground">
+            Use the account from your Stalwart server.
           </p>
-        </div>
-      </div>
 
-      {/* Right panel — form */}
-      <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 bg-background">
-        <div className="w-full max-w-sm">
-          {/* Mobile header */}
-          <div className="lg:hidden mb-10 text-center">
-            <h1 className="text-3xl font-bold tracking-tighter">Kolumba</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Your mail, beautifully.
-            </p>
-          </div>
-
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold tracking-tight">Sign in</h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Connect to your Stalwart mail server
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             <div className="space-y-1.5">
-              <label
-                htmlFor="username"
-                className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-              >
-                Username
+              <label htmlFor="username" className="block font-medium">
+                Username or email address
               </label>
               <Input
                 id="username"
                 name="username"
                 type="text"
-                placeholder="user@example.com"
                 required
+                autoFocus
+                autoCapitalize="none"
+                spellCheck={false}
                 autoComplete="username"
-                className="h-11 rounded-xl"
+                aria-describedby={error ? 'login-error' : undefined}
+                className="h-12 md:text-base"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label
-                htmlFor="password"
-                className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-              >
+              <label htmlFor="password" className="block font-medium">
                 Password
               </label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                className="h-11 rounded-xl"
-              />
+              <div className="relative">
+                <Input
+                  ref={password}
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  aria-describedby={error ? 'login-error' : undefined}
+                  className="h-12 pr-12 md:text-base"
+                />
+                <IconButton
+                  type="button"
+                  icon={showPassword ? ViewOffSlashIcon : ViewIcon}
+                  label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((shown) => !shown)}
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground pointer-coarse:right-0.5"
+                />
+              </div>
             </div>
 
             {error && (
-              <div className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+              <p id="login-error" role="alert" className="text-destructive">
                 {error}
-              </div>
+              </p>
             )}
 
             <Button
               type="submit"
-              className="w-full h-11 rounded-full font-semibold"
+              className="h-12 w-full text-base"
               disabled={isLoading}
             >
-              {isLoading ? 'Signing in...' : 'Sign in'}
+              {isLoading ? 'Signing in' : 'Sign in'}
             </Button>
           </form>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

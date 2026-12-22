@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react'
 import { Toaster as Sonner } from 'sonner'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
@@ -9,27 +8,10 @@ import {
   MultiplicationSignCircleIcon,
 } from '@hugeicons/core-free-icons'
 import type { ToasterProps } from 'sonner'
-
-function getTheme(): 'light' | 'dark' {
-  if (typeof window === 'undefined') return 'light'
-  return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-}
-
-function subscribe(callback: () => void) {
-  const observer = new MutationObserver(callback)
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class'],
-  })
-  return () => observer.disconnect()
-}
-
-function useThemeFromClassList(): 'light' | 'dark' {
-  return useSyncExternalStore(subscribe, getTheme, () => 'light')
-}
+import { useTheme } from '@/hooks/use-theme'
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const theme = useThemeFromClassList()
+  const theme = useTheme()
 
   return (
     <Sonner
@@ -74,15 +56,18 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          '--normal-bg': 'var(--popover)',
-          '--normal-text': 'var(--popover-foreground)',
-          '--normal-border': 'var(--border)',
+          '--normal-bg': 'var(--primary)',
+          '--normal-text': 'var(--primary-foreground)',
+          '--normal-border': 'transparent',
           '--border-radius': 'var(--radius)',
+          fontFamily: 'inherit',
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: 'cn-toast',
+          toast: 'cn-toast !text-[0.9375rem] !shadow-lg',
+          actionButton:
+            '!h-7 !bg-primary-foreground/15 !px-3 !text-sm !text-primary-foreground hover:!bg-primary-foreground/25',
         },
       }}
       {...props}

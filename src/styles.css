@@ -1,95 +1,89 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/plus-jakarta-sans';
-@import '@fontsource-variable/geist';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/figtree/wght-italic.css';
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Colour comes from the rock dove (Columba livia): slate plumage in three
+ * steps, and the coral of its feet for unread mail only.
+ *
+ *   --sidebar     folders      furthest from the reader
+ *   --background  message list
+ *   --card        the open message, nearest to the reader
+ *
+ * A selected folder or message takes the surface of the pane it opens.
+ */
 :root {
-  --background: oklch(0.98 0.005 75);
-  --foreground: oklch(0.18 0.01 70);
-  --card: oklch(0.99 0.003 75);
-  --card-foreground: oklch(0.18 0.01 70);
-  --popover: oklch(0.99 0.003 75);
-  --popover-foreground: oklch(0.18 0.01 70);
-  --primary: oklch(0.44 0.18 270);
-  --primary-foreground: oklch(0.97 0.01 270);
-  --secondary: oklch(0.96 0.005 70);
-  --secondary-foreground: oklch(0.22 0.01 70);
-  --muted: oklch(0.96 0.005 70);
-  --muted-foreground: oklch(0.55 0.015 70);
-  --accent: oklch(0.44 0.18 270);
-  --accent-foreground: oklch(0.97 0.01 270);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0.008 70);
-  --input: oklch(0.91 0.008 70);
-  --ring: oklch(0.55 0.12 270);
-  --chart-1: oklch(0.7 0.12 270);
-  --chart-2: oklch(0.55 0.18 270);
-  --chart-3: oklch(0.44 0.18 270);
-  --chart-4: oklch(0.38 0.16 270);
-  --chart-5: oklch(0.32 0.14 270);
+  color-scheme: light;
+  --background: oklch(0.932 0.01 238);
+  --foreground: oklch(0.245 0.028 252);
+  --card: oklch(0.995 0.001 238);
+  --card-foreground: oklch(0.245 0.028 252);
+  --popover: oklch(0.995 0.001 238);
+  --popover-foreground: oklch(0.245 0.028 252);
+  --primary: oklch(0.305 0.036 252);
+  --primary-foreground: oklch(0.985 0.004 238);
+  --secondary: oklch(0.932 0.01 238);
+  --secondary-foreground: oklch(0.245 0.028 252);
+  --muted: oklch(0.932 0.01 238);
+  --muted-foreground: oklch(0.47 0.026 250);
+  --accent: oklch(0.932 0.01 238);
+  --accent-foreground: oklch(0.245 0.028 252);
+  --destructive: oklch(0.51 0.19 27);
+  --border: oklch(0.875 0.013 240);
+  --input: oklch(0.8 0.018 242);
+  --ring: oklch(0.5 0.075 248);
+  --signal: oklch(0.62 0.195 31);
+  --star: oklch(0.6 0.135 62);
+  --link: oklch(0.45 0.1 248);
   --radius: 0.5rem;
-  --sidebar: oklch(0.975 0.005 70);
-  --sidebar-foreground: oklch(0.18 0.01 70);
-  --sidebar-primary: oklch(0.44 0.18 270);
-  --sidebar-primary-foreground: oklch(0.97 0.01 270);
-  --sidebar-accent: oklch(0.44 0.18 270);
-  --sidebar-accent-foreground: oklch(0.97 0.01 270);
-  --sidebar-border: oklch(0.91 0.008 70);
-  --sidebar-ring: oklch(0.55 0.12 270);
+  --sidebar: oklch(0.822 0.023 242);
+  --sidebar-foreground: oklch(0.245 0.028 252);
+  --sidebar-accent: oklch(0.785 0.026 243);
+  --sidebar-muted: oklch(0.37 0.03 250);
 }
 
 .dark {
-  --background: oklch(0.17 0.012 65);
-  --foreground: oklch(0.93 0.005 70);
-  --card: oklch(0.22 0.012 65);
-  --card-foreground: oklch(0.93 0.005 70);
-  --popover: oklch(0.22 0.012 65);
-  --popover-foreground: oklch(0.93 0.005 70);
-  --primary: oklch(0.62 0.2 270);
-  --primary-foreground: oklch(0.97 0.01 270);
-  --secondary: oklch(0.26 0.01 65);
-  --secondary-foreground: oklch(0.93 0.005 70);
-  --muted: oklch(0.26 0.01 65);
-  --muted-foreground: oklch(0.65 0.015 70);
-  --accent: oklch(0.62 0.2 270);
-  --accent-foreground: oklch(0.97 0.01 270);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.55 0.12 270);
-  --chart-1: oklch(0.7 0.12 270);
-  --chart-2: oklch(0.55 0.18 270);
-  --chart-3: oklch(0.44 0.18 270);
-  --chart-4: oklch(0.38 0.16 270);
-  --chart-5: oklch(0.32 0.14 270);
-  --sidebar: oklch(0.2 0.012 65);
-  --sidebar-foreground: oklch(0.93 0.005 70);
-  --sidebar-primary: oklch(0.62 0.2 270);
-  --sidebar-primary-foreground: oklch(0.97 0.01 270);
-  --sidebar-accent: oklch(0.62 0.2 270);
-  --sidebar-accent-foreground: oklch(0.97 0.01 270);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.55 0.12 270);
+  color-scheme: dark;
+  --background: oklch(0.217 0.016 250);
+  --foreground: oklch(0.935 0.008 240);
+  --card: oklch(0.281 0.019 250);
+  --card-foreground: oklch(0.935 0.008 240);
+  --popover: oklch(0.325 0.02 250);
+  --popover-foreground: oklch(0.935 0.008 240);
+  --primary: oklch(0.9 0.018 240);
+  --primary-foreground: oklch(0.225 0.02 250);
+  --secondary: oklch(0.345 0.02 250);
+  --secondary-foreground: oklch(0.935 0.008 240);
+  --muted: oklch(0.345 0.02 250);
+  --muted-foreground: oklch(0.735 0.018 243);
+  --accent: oklch(0.385 0.022 250);
+  --accent-foreground: oklch(0.96 0.006 240);
+  --destructive: oklch(0.72 0.16 25);
+  --border: oklch(0.36 0.018 250);
+  --input: oklch(0.44 0.02 250);
+  --ring: oklch(0.7 0.07 245);
+  --signal: oklch(0.72 0.16 32);
+  --star: oklch(0.8 0.13 78);
+  --link: oklch(0.79 0.085 242);
+  --sidebar: oklch(0.163 0.013 250);
+  --sidebar-foreground: oklch(0.935 0.008 240);
+  --sidebar-accent: oklch(0.215 0.015 250);
+  --sidebar-muted: oklch(0.735 0.018 243);
 }
 
 @theme inline {
-  --font-sans: 'Plus Jakarta Sans Variable', 'Geist Variable', sans-serif;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
+  --color-signal: var(--signal);
+  --color-star: var(--star);
+  --color-link: var(--link);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -119,54 +113,154 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply font-sans bg-background text-foreground;
+    @apply border-border outline-ring;
   }
   html {
     @apply font-sans;
+    -webkit-text-size-adjust: 100%;
   }
-
-  /* Default transitions for interactive elements */
-  button,
-  a,
-  input,
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
   select,
-  textarea,
-  [role='button'] {
-    transition: all 200ms ease-out;
+  summary {
+    cursor: pointer;
   }
-
-  /* Custom scrollbar */
   * {
     scrollbar-width: thin;
-    scrollbar-color: oklch(0.5 0 0 / 0.2) transparent;
+    scrollbar-color: color-mix(in oklch, var(--foreground) 28%, transparent)
+      transparent;
   }
-  *::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  *::-webkit-scrollbar-thumb {
-    background: oklch(0.5 0 0 / 0.2);
-    border-radius: 3px;
-  }
-  *::-webkit-scrollbar-thumb:hover {
-    background: oklch(0.5 0 0 / 0.35);
-  }
+}
 
-  /* Noise overlay */
-  .noise-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
+/*
+ * The join between panes. A selected row bleeds into the pane on its right;
+ * two inverse corners soften the edge where the surfaces meet.
+ */
+@utility pane-tab {
+  position: relative;
+  border-start-start-radius: 0.625rem;
+  border-end-start-radius: 0.625rem;
+  background: var(--pane);
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 0;
+    width: 0.625rem;
+    height: 0.625rem;
     pointer-events: none;
-    opacity: 0.03;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-    background-repeat: repeat;
-    background-size: 256px 256px;
+  }
+  &::before {
+    bottom: 100%;
+    background: radial-gradient(
+      circle at 0 0,
+      transparent 0.6rem,
+      var(--pane) 0.625rem
+    );
+  }
+  &::after {
+    top: 100%;
+    background: radial-gradient(
+      circle at 0 100%,
+      transparent 0.6rem,
+      var(--pane) 0.625rem
+    );
+  }
+}
+
+/* Keeps the list's scrollbar off the edge where the selected row joins. */
+@utility scrollbar-start {
+  direction: rtl;
+  & > * {
+    direction: ltr;
+  }
+}
+
+/* A filed message closes its own gap. */
+@utility row-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  transition:
+    grid-template-rows 200ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 120ms linear;
+  & > * {
+    min-height: 0;
+  }
+  &[data-leaving] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    & > * {
+      overflow: hidden;
+    }
+  }
+}
+
+.editor {
+  .ProseMirror {
+    min-height: 100%;
+    outline: none;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .ProseMirror > * + * {
+    margin-top: 0.75em;
+  }
+  .ProseMirror p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+  .ProseMirror blockquote {
+    padding-inline-start: 1rem;
+    border-inline-start: 2px solid var(--input);
+    color: var(--muted-foreground);
+  }
+  .ProseMirror :is(ul, ol) {
+    padding-inline-start: 1.5rem;
+  }
+  .ProseMirror ul {
+    list-style: disc;
+  }
+  .ProseMirror ol {
+    list-style: decimal;
+  }
+  .ProseMirror :is(h1, h2, h3) {
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .ProseMirror h1 {
+    font-size: 1.625rem;
+  }
+  .ProseMirror h2 {
+    font-size: 1.3125rem;
+  }
+  .ProseMirror h3 {
+    font-size: 1.125rem;
+  }
+  .ProseMirror a {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .ProseMirror code {
+    padding: 0.1em 0.35em;
+    border-radius: 0.25rem;
+    background: var(--muted);
+    font-size: 0.9em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

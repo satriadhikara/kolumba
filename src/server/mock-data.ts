@@ -25,6 +25,11 @@ export const mockSession: SessionData = {
 // Mailboxes
 // =============================================================================
 
+type MockMailbox = Omit<
+  Mailbox,
+  'totalEmails' | 'unreadEmails' | 'totalThreads' | 'unreadThreads'
+>
+
 const allRights = {
   mayReadItems: true,
   mayAddItems: true,
@@ -37,17 +42,13 @@ const allRights = {
   maySubmit: true,
 }
 
-export const mockMailboxes: Array<Mailbox> = [
+const mockMailboxes: Array<MockMailbox> = [
   {
     id: 'mb-inbox',
     name: 'Inbox',
     parentId: null,
     role: 'inbox',
     sortOrder: 1,
-    totalEmails: 142,
-    unreadEmails: 5,
-    totalThreads: 130,
-    unreadThreads: 5,
     myRights: allRights,
     isSubscribed: true,
   },
@@ -57,10 +58,6 @@ export const mockMailboxes: Array<Mailbox> = [
     parentId: null,
     role: 'drafts',
     sortOrder: 2,
-    totalEmails: 2,
-    unreadEmails: 0,
-    totalThreads: 2,
-    unreadThreads: 0,
     myRights: allRights,
     isSubscribed: true,
   },
@@ -70,10 +67,6 @@ export const mockMailboxes: Array<Mailbox> = [
     parentId: null,
     role: 'sent',
     sortOrder: 3,
-    totalEmails: 89,
-    unreadEmails: 0,
-    totalThreads: 80,
-    unreadThreads: 0,
     myRights: allRights,
     isSubscribed: true,
   },
@@ -83,10 +76,6 @@ export const mockMailboxes: Array<Mailbox> = [
     parentId: null,
     role: 'archive',
     sortOrder: 4,
-    totalEmails: 312,
-    unreadEmails: 0,
-    totalThreads: 290,
-    unreadThreads: 0,
     myRights: allRights,
     isSubscribed: true,
   },
@@ -96,10 +85,6 @@ export const mockMailboxes: Array<Mailbox> = [
     parentId: null,
     role: 'junk',
     sortOrder: 5,
-    totalEmails: 14,
-    unreadEmails: 14,
-    totalThreads: 14,
-    unreadThreads: 14,
     myRights: allRights,
     isSubscribed: true,
   },
@@ -109,10 +94,6 @@ export const mockMailboxes: Array<Mailbox> = [
     parentId: null,
     role: 'trash',
     sortOrder: 6,
-    totalEmails: 7,
-    unreadEmails: 0,
-    totalThreads: 7,
-    unreadThreads: 0,
     myRights: allRights,
     isSubscribed: true,
   },
@@ -122,10 +103,6 @@ export const mockMailboxes: Array<Mailbox> = [
     parentId: null,
     role: null,
     sortOrder: 10,
-    totalEmails: 23,
-    unreadEmails: 1,
-    totalThreads: 23,
-    unreadThreads: 1,
     myRights: allRights,
     isSubscribed: true,
   },
@@ -285,6 +262,102 @@ export const mockEmailList: Array<EmailListItem> = [
   },
 ]
 
+// Messages outside the inbox, so every folder has something to look at
+function filed(
+  id: string,
+  mailboxId: string,
+  receivedAt: string,
+  from: [name: string, email: string],
+  subject: string,
+  preview: string,
+  extra: Partial<EmailListItem> = {},
+): EmailListItem {
+  return {
+    id,
+    threadId: `th-${id}`,
+    mailboxIds: { [mailboxId]: true },
+    keywords: { $seen: true },
+    receivedAt,
+    from: [{ name: from[0], email: from[1] }],
+    to: [{ name: null, email: 'demo@kolumba.app' }],
+    subject,
+    preview,
+    hasAttachment: false,
+    ...extra,
+  }
+}
+
+const demoUser: [string, string] = ['Demo User', 'demo@kolumba.app']
+
+mockEmailList.push(
+  filed(
+    'em-101',
+    'mb-drafts',
+    hoursAgo(6),
+    demoUser,
+    'Travel dates for June',
+    'I can arrive on the 12th and leave on the 16th. Is the speaker hotel already',
+    {
+      to: [{ name: 'Ava Lindström', email: 'ava.lindstrom@nordic.se' }],
+      keywords: { $seen: true, $draft: true },
+    },
+  ),
+  filed(
+    'em-102',
+    'mb-sent',
+    hoursAgo(4),
+    demoUser,
+    'Re: API rate limiting discussion',
+    'A sliding window sounds right to me. Could you compare it with the token bucket before we decide?',
+    { to: [{ name: 'Marcus Chen', email: 'marcus@openlab.dev' }] },
+  ),
+  filed(
+    'em-103',
+    'mb-sent',
+    daysAgo(2),
+    demoUser,
+    'Staging access',
+    'Your account is ready. Sign in with your work address and let me know if anything is missing.',
+    { to: [{ name: 'Raj Patel', email: 'raj@cloudnative.systems' }] },
+  ),
+  filed(
+    'em-104',
+    'mb-archive',
+    daysAgo(21),
+    ['Lucia Fernández', 'lucia@typecraft.design'],
+    'Icon set, second round',
+    'I redrew the folder and archive icons on the same grid. The rest can stay as they are.',
+  ),
+  filed(
+    'em-105',
+    'mb-junk',
+    daysAgo(1),
+    ['Prize Desk', 'winner@prize-desk.example'],
+    'You have been selected',
+    'Confirm your details within 24 hours to receive your reward.',
+    { keywords: {} },
+  ),
+  filed(
+    'em-106',
+    'mb-trash',
+    daysAgo(4),
+    ['Weekly Digest', 'digest@news.example'],
+    'Your weekly digest',
+    'Twelve stories you may have missed this week.',
+  ),
+  filed(
+    'em-107',
+    'mb-receipts',
+    daysAgo(1),
+    ['Nordic Rail', 'tickets@nordicrail.example'],
+    'Receipt for booking 7Q4K2',
+    'Thank you for your booking. Your receipt is attached to this message.',
+    { keywords: {}, hasAttachment: true },
+  ),
+)
+
+mockEmailList.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
+
 // =============================================================================
 // Full email objects (for detail view)
 // =============================================================================
@@ -297,7 +370,7 @@ export const mockEmails: Record<string, Email> = {
     mailboxIds: { 'mb-inbox': true },
     keywords: {},
     size: 48200,
-    receivedAt: mockEmailList[0]!.receivedAt,
+    receivedAt: hoursAgo(1),
     messageId: ['<msg-001@designstudio.co>'],
     inReplyTo: null,
     references: null,
@@ -308,14 +381,14 @@ export const mockEmails: Record<string, Email> = {
     bcc: null,
     replyTo: null,
     subject: 'Updated brand guidelines — final version for Q2 review',
-    sentAt: mockEmailList[0]!.receivedAt,
+    sentAt: hoursAgo(1),
     bodyValues: {
       'text-body': {
         value:
           'Hi there!\n\nI just finished the updated brand guidelines document. The color palette has been refined based on our last meeting.\n\nKey changes:\n- Primary color shifted from violet to indigo\n- Warmer neutral tones throughout\n- New typography pairing: Plus Jakarta Sans + Geist Mono\n\nPlease review and let me know if you have any feedback before we share with the team.\n\nBest,\nElena',
       },
       'html-body': {
-        value: `<div style="font-family: system-ui, sans-serif;">
+        value: `<div>
 <p>Hi there!</p>
 <p>I just finished the updated brand guidelines document. The color palette has been refined based on our last meeting.</p>
 <h3>Key changes:</h3>
@@ -351,7 +424,7 @@ export const mockEmails: Record<string, Email> = {
       },
     ],
     hasAttachment: true,
-    preview: mockEmailList[0]!.preview,
+    preview: '',
   },
   'em-002': {
     id: 'em-002',
@@ -360,7 +433,7 @@ export const mockEmails: Record<string, Email> = {
     mailboxIds: { 'mb-inbox': true },
     keywords: { $seen: true, $flagged: true },
     size: 15600,
-    receivedAt: mockEmailList[1]!.receivedAt,
+    receivedAt: hoursAgo(3),
     messageId: ['<msg-002@openlab.dev>'],
     inReplyTo: ['<msg-002-parent@kolumba.app>'],
     references: ['<msg-002-parent@kolumba.app>'],
@@ -371,14 +444,14 @@ export const mockEmails: Record<string, Email> = {
     bcc: null,
     replyTo: null,
     subject: 'Re: API rate limiting discussion',
-    sentAt: mockEmailList[1]!.receivedAt,
+    sentAt: hoursAgo(3),
     bodyValues: {
       'text-body': {
         value:
           'Good point about the sliding window approach. I ran some benchmarks and the results are promising — 40% reduction in p99 latency.\n\nAttaching the full report.\n\n— Marcus',
       },
       'html-body': {
-        value: `<div style="font-family: system-ui, sans-serif;">
+        value: `<div>
 <p>Good point about the sliding window approach. I ran some benchmarks and the results are promising — <strong>40% reduction in p99 latency</strong>.</p>
 <p>Here are the highlights:</p>
 <pre><code>Benchmark Results (1000 requests/sec)
@@ -403,7 +476,7 @@ Token Bucket:   p99 = 168ms, p95 = 130ms</code></pre>
       },
     ],
     hasAttachment: true,
-    preview: mockEmailList[1]!.preview,
+    preview: '',
   },
   'em-003': {
     id: 'em-003',
@@ -412,7 +485,7 @@ Token Bucket:   p99 = 168ms, p95 = 130ms</code></pre>
     mailboxIds: { 'mb-inbox': true },
     keywords: {},
     size: 8400,
-    receivedAt: mockEmailList[2]!.receivedAt,
+    receivedAt: hoursAgo(5),
     messageId: ['<msg-003@nordic.se>'],
     inReplyTo: null,
     references: null,
@@ -423,14 +496,14 @@ Token Bucket:   p99 = 168ms, p95 = 130ms</code></pre>
     bcc: null,
     replyTo: [{ name: 'NordicConf Speakers', email: 'speakers@nordic.se' }],
     subject: 'Conference talk submission accepted!',
-    sentAt: mockEmailList[2]!.receivedAt,
+    sentAt: hoursAgo(5),
     bodyValues: {
       'text-body': {
         value:
           'Great news — your talk "Building Modern Email Clients with JMAP" has been accepted for NordicConf 2026.\n\nDetails:\n- Date: June 14, 2026\n- Time: 2:30 PM\n- Track: B (Developer Tools)\n- Duration: 30 minutes + 10 min Q&A\n\nPlease confirm your attendance by March 20.\n\nLooking forward to it!\nAva Lindström\nProgram Chair, NordicConf',
       },
       'html-body': {
-        value: `<div style="font-family: system-ui, sans-serif;">
+        value: `<div>
 <p>Great news — your talk <strong>"Building Modern Email Clients with JMAP"</strong> has been accepted for <a href="#">NordicConf 2026</a>.</p>
 <h3>Details:</h3>
 <table style="border-collapse: collapse; width: 100%; max-width: 400px;">
@@ -448,7 +521,7 @@ Token Bucket:   p99 = 168ms, p95 = 130ms</code></pre>
     htmlBody: [{ partId: 'html-body', type: 'text/html' }],
     attachments: [],
     hasAttachment: false,
-    preview: mockEmailList[2]!.preview,
+    preview: '',
   },
 }
 
@@ -485,10 +558,51 @@ function generateBasicMockEmail(listItem: EmailListItem): Email {
 }
 
 export function getMockEmail(emailId: string): Email | null {
-  if (mockEmails[emailId]) return mockEmails[emailId]
   const listItem = mockEmailList.find((e) => e.id === emailId)
-  if (listItem) return generateBasicMockEmail(listItem)
-  return null
+  if (!listItem) return null
+  const detailed = mockEmails[emailId]
+  if (!detailed) return generateBasicMockEmail(listItem)
+  // The list item holds the current flags and folder, and the shared text
+  return {
+    ...detailed,
+    receivedAt: listItem.receivedAt,
+    preview: listItem.preview,
+    keywords: listItem.keywords,
+    mailboxIds: listItem.mailboxIds,
+  }
+}
+
+/** Mailboxes with counts taken from the mock messages */
+export function getMockMailboxes(): Array<Mailbox> {
+  return mockMailboxes.map((mailbox) => {
+    const emails = mockEmailList.filter((e) => e.mailboxIds[mailbox.id])
+    const unread = emails.filter((e) => !e.keywords['$seen']).length
+    return {
+      ...mailbox,
+      totalEmails: emails.length,
+      unreadEmails: unread,
+      totalThreads: emails.length,
+      unreadThreads: unread,
+    }
+  })
+}
+
+// Changes last until the dev server restarts
+export function setMockKeyword(emailId: string, keyword: string, on: boolean) {
+  const email = mockEmailList.find((e) => e.id === emailId)
+  if (!email) return
+  const { [keyword]: _, ...rest } = email.keywords
+  email.keywords = on ? { ...rest, [keyword]: true } : rest
+}
+
+export function moveMockEmail(emailId: string, mailboxId: string) {
+  const email = mockEmailList.find((e) => e.id === emailId)
+  if (email) email.mailboxIds = { [mailboxId]: true }
+}
+
+export function destroyMockEmail(emailId: string) {
+  const index = mockEmailList.findIndex((e) => e.id === emailId)
+  if (index >= 0) mockEmailList.splice(index, 1)
 }
 
 // =============================================================================

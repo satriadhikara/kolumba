@@ -1,29 +1,25 @@
-import { Link, useRouterState } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
-  Archive02Icon,
-  Cancel01Icon,
+  Archive03Icon,
   Delete02Icon,
-  Edit01Icon,
-  FolderIcon,
+  Folder01Icon,
   InboxIcon,
-  MailSend01Icon,
+  PencilEdit02Icon,
+  SentIcon,
+  SpamIcon,
   StarIcon,
 } from '@hugeicons/core-free-icons'
 import type { Mailbox } from '@/lib/jmap/types'
 import { cn } from '@/lib/utils'
 
-interface MailboxListProps {
-  mailboxes: Array<Mailbox>
-}
-
 const roleIcons: Record<string, typeof InboxIcon> = {
   inbox: InboxIcon,
-  sent: MailSend01Icon,
-  drafts: Edit01Icon,
+  sent: SentIcon,
+  drafts: PencilEdit02Icon,
   trash: Delete02Icon,
-  junk: Cancel01Icon,
-  archive: Archive02Icon,
+  junk: SpamIcon,
+  archive: Archive03Icon,
   flagged: StarIcon,
 }
 
@@ -36,81 +32,97 @@ const roleOrder: Array<string> = [
   'trash',
 ]
 
-export function MailboxList({ mailboxes }: MailboxListProps) {
-  const currentMailboxId = useRouterState({
-    select: (state) => {
-      const mailboxMatch = state.matches.find(
-        (match) => match.routeId === '/_authed/mail/$mailboxId',
-      )
-      if (!mailboxMatch) return ''
-      return mailboxMatch.params.mailboxId || ''
-    },
-  })
+export function mailboxIcon(mailbox: Mailbox) {
+  return (mailbox.role && roleIcons[mailbox.role]) || Folder01Icon
+}
 
-  // Sort mailboxes: standard roles first (in order), then custom folders alphabetically
-  const sortedMailboxes = [...mailboxes].sort((a, b) => {
-    const aRoleIndex = a.role ? roleOrder.indexOf(a.role) : -1
-    const bRoleIndex = b.role ? roleOrder.indexOf(b.role) : -1
+/** The inbox has a readable address; other folders use their ID */
+export function mailboxParam(mailbox: Mailbox): string {
+  return mailbox.role === 'inbox' ? 'inbox' : mailbox.id
+}
 
-    if (aRoleIndex >= 0 && bRoleIndex >= 0) {
-      return aRoleIndex - bRoleIndex
-    }
-    if (aRoleIndex >= 0) return -1
-    if (bRoleIndex >= 0) return 1
-    return a.name.localeCompare(b.name)
-  })
+/** Standard folders in a fixed order, then the reader's own, A to Z */
+export function sortMailboxes(mailboxes: Array<Mailbox>) {
+  const rank = (m: Mailbox) => (m.role ? roleOrder.indexOf(m.role) : -1)
+  return {
+    standard: mailboxes
+      .filter((m) => rank(m) >= 0)
+      .sort((a, b) => rank(a) - rank(b)),
+    own: mailboxes
+      .filter((m) => rank(m) < 0)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  }
+}
+
+interface MailboxListProps {
+  mailboxes: Array<Mailbox>
+  /** `drawer` has no pane beside it, so its selection does not join one */
+  placement: 'rail' | 'drawer'
+  onNavigate?: () => void
+}
+
+export function MailboxList({
+  mailboxes,
+  placement,
+  onNavigate,
+}: MailboxListProps) {
+  const { mailboxId } = useParams({ strict: false })
+  const { standard, own } = sortMailboxes(mailboxes)
+
+  const renderMailbox = (mailbox: Mailbox) => {
+    const isActive =
+      mailboxId === mailbox.id || mailboxId === mailboxParam(mailbox)
+
+    return (
+      <li key={mailbox.id}>
+        <Link
+          to="/mail/$mailboxId"
+          params={{ mailboxId: mailboxParam(mailbox) }}
+          onClick={onNavigate}
+          aria-current={isActive ? 'page' : undefined}
+          className={cn(
+            'flex h-10 items-center gap-3 pr-4 pl-3 text-[0.9375rem] outline-offset-[-2px] pointer-coarse:h-12',
+            isActive
+              ? 'font-semibold [--pane:var(--background)]'
+              : 'text-sidebar-foreground/90 hover:bg-sidebar-accent',
+            placement === 'rail'
+              ? isActive
+                ? 'pane-tab'
+                : 'mr-2.5 rounded-[0.625rem] pr-1.5'
+              : cn(
+                  'mr-3 rounded-[0.625rem]',
+                  isActive && 'bg-background text-foreground',
+                ),
+          )}
+        >
+          <HugeiconsIcon
+            icon={mailboxIcon(mailbox)}
+            strokeWidth={isActive ? 2 : 1.75}
+            className="size-[1.125rem] shrink-0"
+          />
+          <span className="flex-1 truncate">{mailbox.name}</span>
+          {mailbox.unreadEmails > 0 && (
+            <span className="text-sm font-semibold tabular-nums">
+              {mailbox.unreadEmails}
+              <span className="sr-only"> unread</span>
+            </span>
+          )}
+        </Link>
+      </li>
+    )
+  }
 
   return (
-    <nav className="flex-1 overflow-y-auto py-2">
-      <ul className="space-y-0.5 px-2">
-        {sortedMailboxes.map((mailbox) => {
-          const Icon = mailbox.role
-            ? (roleIcons[mailbox.role] ?? FolderIcon)
-            : FolderIcon
-          // Use role as the route param for standard folders, ID for custom
-          const mailboxParam = mailbox.role === 'inbox' ? 'inbox' : mailbox.id
-          const isActive =
-            currentMailboxId === mailboxParam ||
-            (currentMailboxId === 'inbox' && mailbox.role === 'inbox') ||
-            currentMailboxId === mailbox.id
-
-          return (
-            <li key={mailbox.id}>
-              <Link
-                to="/mail/$mailboxId"
-                params={{ mailboxId: mailboxParam }}
-                className={cn(
-                  'relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors',
-                  'hover:bg-muted/50',
-                  isActive
-                    ? 'font-semibold text-foreground'
-                    : 'text-muted-foreground',
-                )}
-              >
-                {/* Active accent bar */}
-                {isActive && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-primary" />
-                )}
-
-                <HugeiconsIcon icon={Icon} className="h-4 w-4 shrink-0" />
-                <span className="flex-1 truncate">{mailbox.name}</span>
-                {mailbox.unreadEmails > 0 && (
-                  <span
-                    className={cn(
-                      'text-xs tabular-nums px-1.5 py-0.5 rounded-full',
-                      isActive
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-muted-foreground',
-                    )}
-                  >
-                    {mailbox.unreadEmails}
-                  </span>
-                )}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
+    <nav aria-label="Folders" className="flex-1 overflow-y-auto py-2.5 pl-3">
+      <ul>{standard.map(renderMailbox)}</ul>
+      {own.length > 0 && (
+        <>
+          <h2 className="mt-6 mb-1.5 pl-3 text-sm text-sidebar-muted">
+            Your folders
+          </h2>
+          <ul>{own.map(renderMailbox)}</ul>
+        </>
+      )}
     </nav>
   )
 }

@@ -1,446 +1,424 @@
-import { Link, useParams, useRouter } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
-  Archive02Icon,
+  Archive03Icon,
+  ArrowDown01Icon,
   ArrowLeft01Icon,
-  ArrowTurnBackwardIcon,
-  ArrowTurnForwardIcon,
-  AttachmentIcon,
+  ArrowUp01Icon,
+  Attachment01Icon,
   Delete02Icon,
+  FolderInputIcon,
+  LinkBackwardIcon,
+  LinkForwardIcon,
+  Mail01Icon,
+  MailOpen01Icon,
+  MailReplyAll01Icon,
+  MoreHorizontalIcon,
   StarIcon,
 } from '@hugeicons/core-free-icons'
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
-import type { Email } from '@/lib/jmap/types'
+import { mailboxIcon, sortMailboxes } from './mailbox-list'
+import { useMailbox } from './mailbox-context'
+import { MessageBody } from './message-body'
+import { InlineReply } from './inline-reply'
+import type { IconSvgElement } from '@hugeicons/react'
+import type { ReplyMode } from './mailbox-context'
+import type { Email, EmailAddress } from '@/lib/jmap/types'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { IconButton } from '@/components/ui/icon-button'
+import {
+  displayName,
+  fileSize,
+  fullDate,
+  subjectOf,
+  useTimeZone,
+} from '@/lib/mail-format'
 import { cn } from '@/lib/utils'
-import { JMAPKeywords } from '@/lib/jmap/types'
-import { archiveEmailFn, deleteEmailFn, toggleStarFn } from '@/server/jmap'
-import { useConfirmDialog } from '@/components/ui/confirm-dialog'
-import { getAvatarGradient, getInitials } from '@/lib/avatar'
+
+const people = (addresses: Array<EmailAddress> | null) =>
+  addresses?.map(displayName).join(', ')
 
 interface MessageViewProps {
   email: Email
-  isTrash?: boolean
+  reply: ReplyMode | undefined
 }
 
-function formatFullDate(dateString: string): string {
-  const date = new Date(dateString)
-  return date.toLocaleString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
+export function MessageView({ email, reply }: MessageViewProps) {
+  const mailbox = useMailbox()
+  const timeZone = useTimeZone()
+  const scroller = useRef<HTMLDivElement>(null)
 
-function formatAddress(addr: { name: string | null; email: string }): string {
-  if (addr.name) {
-    return `${addr.name} <${addr.email}>`
-  }
-  return addr.email
-}
-
-function formatAddresses(
-  addrs: Array<{ name: string | null; email: string }> | null,
-): string {
-  if (!addrs || addrs.length === 0) return ''
-  return addrs.map(formatAddress).join(', ')
-}
-
-function getSenderName(from: Email['from']): string {
-  if (!from || from.length === 0) return 'Unknown'
-  const sender = from[0]!
-  return sender.name || sender.email
-}
-
-function getEmailBody(email: Email): {
-  html: string | null
-  text: string | null
-} {
-  let html: string | null = null
-  let text: string | null = null
-
-  if (email.bodyValues) {
-    // Check HTML body parts
-    if (email.htmlBody && email.htmlBody.length > 0) {
-      const htmlPart = email.htmlBody[0]!
-      if (htmlPart.partId && email.bodyValues[htmlPart.partId]) {
-        html = email.bodyValues[htmlPart.partId]!.value
-      }
-    }
-
-    // Check text body parts
-    if (email.textBody && email.textBody.length > 0) {
-      const textPart = email.textBody[0]!
-      if (textPart.partId && email.bodyValues[textPart.partId]) {
-        text = email.bodyValues[textPart.partId]!.value
-      }
-    }
-  }
-
-  return { html, text }
-}
-
-export function MessageView({ email, isTrash }: MessageViewProps) {
-  const router = useRouter()
-  const params = useParams({ from: '/_authed/mail/$mailboxId/$messageId' })
-  const isStarred = email.keywords[JMAPKeywords.FLAGGED]
-  const { html, text } = getEmailBody(email)
-
-  const senderName = getSenderName(email.from)
-  const initials = getInitials(senderName)
-  const avatarGradient = getAvatarGradient(senderName)
-
-  const { confirm, ConfirmDialogComponent } = useConfirmDialog()
-
-  // Track theme state - initialize from localStorage, fallback to system preference
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    if (typeof window === 'undefined') return false
-    const stored = localStorage.getItem('theme')
-    if (stored) return stored === 'dark'
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-  })
-
-  // Listen for theme changes
+  // Opening a message reads it. Only on opening, so "mark as unread" sticks.
+  const { isRead, setRead } = mailbox
+  const marked = useRef<string>(undefined)
   useEffect(() => {
-    // Check dark mode state - prefer localStorage, fallback to class
-    const checkDarkMode = () => {
-      const stored = localStorage.getItem('theme')
-      if (stored) {
-        setIsDarkMode(stored === 'dark')
-      } else {
-        setIsDarkMode(document.documentElement.classList.contains('dark'))
-      }
-    }
+    if (marked.current === email.id) return
+    marked.current = email.id
+    scroller.current?.scrollTo(0, 0)
+    if (!isRead(email)) void setRead(email, true)
+  }, [email, isRead, setRead])
 
-    checkDarkMode()
-
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.attributeName === 'class') {
-          checkDarkMode()
-        }
-      })
-    })
-
-    observer.observe(document.documentElement, { attributes: true })
-    return () => observer.disconnect()
-  }, [])
-
-  // Generate theme-aware iframe styles with warm tones
-  const iframeStyles = isDarkMode
-    ? `
-        body {
-          font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          font-size: 14px;
-          line-height: 1.6;
-          color: #e8e4df;
-          background: #1a1816;
-          margin: 0;
-          padding: 0;
-        }
-        img { max-width: 100%; height: auto; }
-        a { color: #818cf8; text-decoration: underline; }
-        blockquote { border-left: 3px solid #3a3632; padding-left: 1em; margin-left: 0; }
-        pre { background: #22201e; padding: 1em; border-radius: 4px; overflow-x: auto; }
-        code { background: #22201e; padding: 0.2em 0.4em; border-radius: 3px; font-size: 0.9em; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border: 1px solid #3a3632; padding: 8px; text-align: left; }
-      `
-    : `
-        body {
-          font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          font-size: 14px;
-          line-height: 1.6;
-          color: #2a2520;
-          background: #faf9f7;
-          margin: 0;
-          padding: 0;
-        }
-        img { max-width: 100%; height: auto; }
-        a { color: #4338ca; text-decoration: underline; }
-        blockquote { border-left: 3px solid #e5e0db; padding-left: 1em; margin-left: 0; }
-        pre { background: #f5f2ef; padding: 1em; border-radius: 4px; overflow-x: auto; }
-        code { background: #f5f2ef; padding: 0.2em 0.4em; border-radius: 3px; font-size: 0.9em; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border: 1px solid #e5e0db; padding: 8px; text-align: left; }
-      `
-
-  const handleToggleStar = async () => {
-    try {
-      await toggleStarFn({ data: { emailId: email.id, starred: !isStarred } })
-      router.invalidate()
-    } catch {
-      toast.error('Failed to update star')
-    }
-  }
-
-  const handleArchive = async () => {
-    try {
-      await archiveEmailFn({ data: { emailId: email.id } })
-      toast.success('Email archived')
-      router.navigate({
-        to: '/mail/$mailboxId',
-        params: { mailboxId: params.mailboxId },
-      })
-    } catch {
-      toast.error('Failed to archive email')
-    }
-  }
-
-  const handleDelete = async () => {
-    if (isTrash) {
-      confirm({
-        title: 'Delete permanently?',
-        description:
-          'This email will be permanently deleted and cannot be recovered.',
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-        variant: 'destructive',
-        onConfirm: async () => {
-          try {
-            await deleteEmailFn({
-              data: { emailId: email.id, permanent: true },
-            })
-            toast.success('Email deleted permanently')
-            router.navigate({
-              to: '/mail/$mailboxId',
-              params: { mailboxId: params.mailboxId },
-            })
-          } catch {
-            toast.error('Failed to delete email')
-          }
-        },
-      })
-    } else {
-      try {
-        await deleteEmailFn({ data: { emailId: email.id } })
-        toast.success('Email moved to trash')
-        router.navigate({
-          to: '/mail/$mailboxId',
-          params: { mailboxId: params.mailboxId },
-        })
-      } catch {
-        toast.error('Failed to delete email')
-      }
-    }
-  }
-
-  const handleReply = () => {
-    router.navigate({
-      to: '/mail/compose',
-      search: { replyTo: email.id },
-    })
-  }
-
-  const handleReplyAll = () => {
-    router.navigate({
-      to: '/mail/compose',
-      search: { replyTo: email.id, replyAll: true },
-    })
-  }
-
-  const handleForward = () => {
-    router.navigate({
-      to: '/mail/compose',
-      search: { forward: email.id },
-    })
-  }
+  const isDraft = email.keywords['$draft'] === true
+  const canReply = !isDraft && !mailbox.isInTrash(email)
+  const sender = email.from?.[0]
+  const attachments = email.attachments ?? []
+  const everyone = [...(email.to ?? []), ...(email.cc ?? [])]
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Toolbar — floating pill */}
-      <div className="px-4 py-2 shrink-0">
-        <div className="flex items-center gap-1 bg-muted/40 backdrop-blur-sm rounded-full w-fit px-2 py-1">
-          <Link
-            to="/mail/$mailboxId"
-            params={{ mailboxId: params.mailboxId }}
-            className="lg:hidden p-2 rounded-full hover:bg-background/80 transition-colors mr-1"
-          >
-            <HugeiconsIcon icon={ArrowLeft01Icon} className="h-4 w-4" />
-          </Link>
-
-          {!isTrash && (
+    <article className="@container flex h-full flex-col">
+      <div className="flex h-16 shrink-0 items-center gap-1 px-2 md:px-6 lg:px-9">
+        <IconButton
+          icon={ArrowLeft01Icon}
+          label="Back to the list"
+          shortcut="Esc"
+          onClick={mailbox.close}
+          className="md:hidden"
+        />
+        <div className="flex items-center gap-1 max-md:hidden">
+          {canReply && (
             <>
               <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleReply}
-                className="rounded-full"
+                onClick={() => mailbox.open(email.id, 'reply')}
+                title="Reply (r)"
+                className="mr-1 h-9 gap-2 px-3 text-[0.9375rem] pointer-coarse:h-11"
               >
                 <HugeiconsIcon
-                  icon={ArrowTurnBackwardIcon}
-                  className="h-4 w-4 mr-1"
+                  icon={LinkBackwardIcon}
+                  strokeWidth={1.75}
+                  className="size-[1.125rem]"
                 />
                 Reply
               </Button>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleReplyAll}
-                className="rounded-full"
-              >
-                <HugeiconsIcon
-                  icon={ArrowTurnBackwardIcon}
-                  className="h-4 w-4 mr-1"
+              {everyone.length > 1 && (
+                <ReplyTool
+                  icon={MailReplyAll01Icon}
+                  label="Reply to all"
+                  shortcut="a"
+                  onClick={() => mailbox.open(email.id, 'all')}
                 />
-                Reply All
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleForward}
-                className="rounded-full"
-              >
-                <HugeiconsIcon
-                  icon={ArrowTurnForwardIcon}
-                  className="h-4 w-4 mr-1"
-                />
-                Forward
-              </Button>
-
-              <div className="w-px h-5 bg-border/50 mx-1" />
-
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleToggleStar}
-                className={cn('rounded-full', isStarred && 'text-yellow-500')}
-              >
-                <HugeiconsIcon
-                  icon={StarIcon}
-                  className={cn('h-4 w-4', isStarred && 'fill-current')}
-                />
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleArchive}
-                className="rounded-full"
-              >
-                <HugeiconsIcon icon={Archive02Icon} className="h-4 w-4" />
-              </Button>
+              )}
+              <ReplyTool
+                icon={LinkForwardIcon}
+                label="Forward"
+                shortcut="f"
+                onClick={() => mailbox.open(email.id, 'forward')}
+              />
+              <span className="hidden w-3 @[36rem]:block" />
             </>
           )}
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleDelete}
-            className={cn('rounded-full', isTrash && 'hover:text-destructive')}
-          >
-            <HugeiconsIcon icon={Delete02Icon} className="h-4 w-4" />
-          </Button>
+          <FilingTools email={email} />
+          <FlagTools email={email} />
+          <MoreMenu
+            email={email}
+            canReply={canReply}
+            hasOthers={everyone.length > 1}
+            className="@[36rem]:hidden"
+          />
         </div>
+        <Position id={email.id} />
       </div>
 
-      {/* Email content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-4xl mx-auto p-8">
-          {/* Subject */}
-          <h1 className="text-2xl font-bold tracking-tight leading-tight mb-6">
-            {email.subject || '(No subject)'}
+      <div ref={scroller} className="flex-1 overflow-y-auto">
+        <div className="max-w-[46rem] px-5 pt-4 pb-16 md:px-6 lg:px-9">
+          <h1 className="text-[1.625rem] leading-[1.2] font-semibold text-balance wrap-anywhere lg:text-[1.875rem]">
+            {subjectOf(email)}
           </h1>
 
-          {/* Header */}
-          <div className="flex gap-4 mb-6">
-            {/* Avatar — gradient */}
-            <div
-              className="h-12 w-12 rounded-full flex items-center justify-center text-lg font-medium text-white shrink-0"
-              style={{ background: avatarGradient }}
-            >
-              {initials}
-            </div>
-
-            {/* From/To info */}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-baseline gap-2">
-                <span className="font-medium">
-                  {email.from?.[0]?.name || email.from?.[0]?.email || 'Unknown'}
-                </span>
-                <span className="text-sm text-muted-foreground truncate">
-                  {email.from?.[0]?.email && `<${email.from[0].email}>`}
-                </span>
-              </div>
-
-              <div className="text-sm text-muted-foreground">
-                <span>To: {formatAddresses(email.to)}</span>
-                {email.cc && email.cc.length > 0 && (
-                  <span className="ml-4">Cc: {formatAddresses(email.cc)}</span>
+          <header className="mt-5 mb-8 text-[0.9375rem]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5">
+              <p className="min-w-0 wrap-anywhere">
+                <span className="font-semibold">{displayName(sender)}</span>
+                {sender?.name && (
+                  <span className="ml-2 text-muted-foreground">
+                    {sender.email}
+                  </span>
                 )}
-              </div>
-
-              <div className="text-sm text-muted-foreground">
-                {formatFullDate(email.receivedAt)}
-              </div>
+              </p>
+              <time
+                dateTime={email.receivedAt}
+                className="text-muted-foreground"
+              >
+                {fullDate(email.receivedAt, timeZone)}
+              </time>
             </div>
-          </div>
-
-          {/* Attachments */}
-          {email.hasAttachment &&
-            email.attachments &&
-            email.attachments.length > 0 && (
-              <div className="mb-6 p-4 rounded-xl border border-border/50">
-                <div className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <HugeiconsIcon icon={AttachmentIcon} className="h-4 w-4" />
-                  <span>Attachments ({email.attachments.length})</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {email.attachments.map((att, i) => (
-                    <div
-                      key={att.blobId || i}
-                      className="px-3 py-1.5 bg-background rounded-lg border border-border/50 text-sm shadow-sm"
-                    >
-                      {att.name || `Attachment ${i + 1}`}
-                      {att.size && (
-                        <span className="ml-2 text-muted-foreground">
-                          ({Math.round(att.size / 1024)}KB)
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
+            {everyone.length > 0 && (
+              <p className="mt-0.5 text-muted-foreground wrap-anywhere">
+                To {people(email.to) || 'undisclosed recipients'}
+                {email.cc?.length ? `, copy to ${people(email.cc)}` : ''}
+              </p>
             )}
+          </header>
 
-          {/* Body */}
-          <div className="prose prose-stone dark:prose-invert max-w-none">
-            {html ? (
-              <iframe
-                srcDoc={`
-                  <!DOCTYPE html>
-                  <html>
-                    <head>
-                      <meta charset="utf-8">
-                      <meta name="viewport" content="width=device-width, initial-scale=1">
-                      <style>
-                        ${iframeStyles}
-                      </style>
-                    </head>
-                    <body>${html}</body>
-                  </html>
-                `}
-                className="w-full min-h-[400px] border-0"
-                sandbox="allow-same-origin"
-                title="Email content"
-              />
-            ) : text ? (
-              <pre className="whitespace-pre-wrap font-sans text-sm text-foreground">
-                {text}
-              </pre>
-            ) : (
-              <p className="text-muted-foreground italic">No content</p>
-            )}
-          </div>
+          <MessageBody email={email} />
+
+          {attachments.length > 0 && (
+            <section className="mt-10">
+              <h2 className="mb-2 text-[0.9375rem] font-semibold">
+                {attachments.length === 1
+                  ? '1 attachment'
+                  : `${attachments.length} attachments`}
+              </h2>
+              <ul className="space-y-1.5">
+                {attachments.map((file, index) => (
+                  <li
+                    key={file.blobId ?? index}
+                    className="flex items-baseline gap-2.5 text-[0.9375rem]"
+                  >
+                    <HugeiconsIcon
+                      icon={Attachment01Icon}
+                      strokeWidth={1.75}
+                      className="size-4 shrink-0 self-center text-muted-foreground"
+                    />
+                    <span className="min-w-0 wrap-anywhere">
+                      {file.name || `Attachment ${index + 1}`}
+                    </span>
+                    {file.size !== undefined && file.size > 0 && (
+                      <span className="shrink-0 text-muted-foreground tabular-nums">
+                        {fileSize(file.size)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {reply && canReply && (
+            <InlineReply
+              key={`${email.id}:${reply}`}
+              email={email}
+              mode={reply}
+              onClose={() => mailbox.open(email.id)}
+            />
+          )}
         </div>
       </div>
-      <ConfirmDialogComponent />
+
+      {!reply && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 bg-background px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+          {canReply && (
+            <Button
+              onClick={() => mailbox.open(email.id, 'reply')}
+              className="h-11 gap-2 px-4 text-base"
+            >
+              <HugeiconsIcon
+                icon={LinkBackwardIcon}
+                strokeWidth={1.75}
+                className="size-5"
+              />
+              Reply
+            </Button>
+          )}
+          <div className="ml-auto flex">
+            <FilingTools email={email} />
+            <MoreMenu
+              email={email}
+              canReply={canReply}
+              hasOthers={everyone.length > 1}
+            />
+          </div>
+        </div>
+      )}
+    </article>
+  )
+}
+
+/** Spelled out while the pane has room, an icon when it does not */
+function ReplyTool({
+  icon,
+  label,
+  shortcut,
+  onClick,
+}: {
+  icon: IconSvgElement
+  label: string
+  shortcut: string
+  onClick: () => void
+}) {
+  return (
+    <Button
+      variant="ghost"
+      onClick={onClick}
+      aria-label={label}
+      title={`${label} (${shortcut})`}
+      className="hidden h-9 gap-2 px-[0.5625rem] text-[0.9375rem] pointer-coarse:h-11 pointer-coarse:px-3 @[36rem]:inline-flex @[46rem]:px-2.5"
+    >
+      <HugeiconsIcon
+        icon={icon}
+        strokeWidth={1.75}
+        className="size-[1.125rem]"
+      />
+      <span className="hidden @[46rem]:inline">{label}</span>
+    </Button>
+  )
+}
+
+/** Where this message sits in the list, and the way to its neighbours */
+function Position({ id }: { id: string }) {
+  const { emails, total, step } = useMailbox()
+  const index = emails.findIndex((e) => e.id === id)
+  if (index < 0) return null
+
+  return (
+    <div className="ml-auto flex items-center">
+      <span className="mr-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums max-xl:hidden max-md:inline @max-[16rem]:hidden">
+        {index + 1} of {total}
+      </span>
+      <IconButton
+        icon={ArrowUp01Icon}
+        label="Previous message"
+        shortcut="k"
+        disabled={index === 0}
+        onClick={() => step(-1)}
+      />
+      <IconButton
+        icon={ArrowDown01Icon}
+        label="Next message"
+        shortcut="j"
+        disabled={index === emails.length - 1}
+        onClick={() => step(1)}
+      />
     </div>
+  )
+}
+
+function FilingTools({ email }: { email: Email }) {
+  const { mailboxes, archive, move, remove, isInTrash } = useMailbox()
+  const { standard, own } = sortMailboxes(mailboxes)
+  // Mail is not moved into Sent or Drafts by hand
+  const targets = [...standard, ...own].filter(
+    (m) =>
+      !email.mailboxIds[m.id] &&
+      m.role !== 'sent' &&
+      m.role !== 'drafts' &&
+      m.role !== 'trash',
+  )
+  const isArchived = mailboxes.some(
+    (m) => m.role === 'archive' && email.mailboxIds[m.id],
+  )
+
+  return (
+    <>
+      {!isArchived && (
+        <IconButton
+          icon={Archive03Icon}
+          label="Archive"
+          shortcut="e"
+          onClick={() => archive(email)}
+        />
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<IconButton icon={FolderInputIcon} label="Move to folder" />}
+        />
+        <DropdownMenuContent className="w-56">
+          {targets.map((target) => (
+            <DropdownMenuItem
+              key={target.id}
+              onClick={() => move(email, target)}
+            >
+              <HugeiconsIcon icon={mailboxIcon(target)} strokeWidth={1.75} />
+              <span className="truncate">{target.name}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <IconButton
+        icon={Delete02Icon}
+        label={isInTrash(email) ? 'Delete for good' : 'Delete'}
+        shortcut="#"
+        onClick={() => remove(email)}
+      />
+    </>
+  )
+}
+
+function FlagTools({ email }: { email: Email }) {
+  const { isRead, isStarred, setRead, setStarred } = useMailbox()
+  const read = isRead(email)
+  const starred = isStarred(email)
+
+  return (
+    <div className="ml-3 hidden items-center gap-1 @[36rem]:flex">
+      <IconButton
+        icon={StarIcon}
+        label={starred ? 'Remove star' : 'Add star'}
+        shortcut="s"
+        aria-pressed={starred}
+        onClick={() => setStarred(email, !starred)}
+        iconClassName={cn(starred && 'fill-current text-star')}
+      />
+      <IconButton
+        icon={read ? Mail01Icon : MailOpen01Icon}
+        label={read ? 'Mark as unread' : 'Mark as read'}
+        shortcut="u"
+        onClick={() => setRead(email, !read)}
+      />
+    </div>
+  )
+}
+
+/** The tools a narrow pane has no room for */
+function MoreMenu({
+  email,
+  canReply,
+  hasOthers,
+  className,
+}: {
+  email: Email
+  canReply: boolean
+  hasOthers: boolean
+  className?: string
+}) {
+  const { open, isRead, isStarred, setRead, setStarred } = useMailbox()
+  const read = isRead(email)
+  const starred = isStarred(email)
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <IconButton
+            icon={MoreHorizontalIcon}
+            label="More actions"
+            className={className}
+          />
+        }
+      />
+      <DropdownMenuContent align="end" className="w-56">
+        {canReply && hasOthers && (
+          <DropdownMenuItem onClick={() => open(email.id, 'all')}>
+            <HugeiconsIcon icon={MailReplyAll01Icon} strokeWidth={1.75} />
+            Reply to all
+          </DropdownMenuItem>
+        )}
+        {canReply && (
+          <DropdownMenuItem onClick={() => open(email.id, 'forward')}>
+            <HugeiconsIcon icon={LinkForwardIcon} strokeWidth={1.75} />
+            Forward
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onClick={() => setStarred(email, !starred)}>
+          <HugeiconsIcon
+            icon={StarIcon}
+            strokeWidth={1.75}
+            className={cn(starred && 'fill-current text-star')}
+          />
+          {starred ? 'Remove star' : 'Add star'}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setRead(email, !read)}>
+          <HugeiconsIcon
+            icon={read ? Mail01Icon : MailOpen01Icon}
+            strokeWidth={1.75}
+          />
+          {read ? 'Mark as unread' : 'Mark as read'}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

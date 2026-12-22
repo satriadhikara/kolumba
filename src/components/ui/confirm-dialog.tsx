@@ -2,8 +2,6 @@
 
 import { useCallback, useState } from 'react'
 
-import { HugeiconsIcon } from '@hugeicons/react'
-import { Delete02Icon } from '@hugeicons/core-free-icons'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,78 +13,75 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-interface ConfirmDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+interface ConfirmOptions {
   title: string
   description: string
   onConfirm: () => void | Promise<void>
+  onCancel?: () => void
   confirmText?: string
   cancelText?: string
   variant?: 'default' | 'destructive'
 }
 
+interface ConfirmDialogProps extends ConfirmOptions {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  onConfirm,
+  onCancel,
+  confirmText = 'Continue',
+  cancelText = 'Cancel',
+  variant = 'default',
+}: ConfirmDialogProps) {
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onCancel?.()
+        onOpenChange(next)
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel size="lg">{cancelText}</AlertDialogCancel>
+          <AlertDialogAction
+            size="lg"
+            variant={variant}
+            onClick={async () => {
+              await onConfirm()
+              onOpenChange(false)
+            }}
+          >
+            {confirmText}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
 export function useConfirmDialog() {
-  const [config, setConfig] = useState<Omit<
-    ConfirmDialogProps,
-    'open' | 'onOpenChange'
-  > | null>(null)
+  const [options, setOptions] = useState<ConfirmOptions | null>(null)
   const [isOpen, setIsOpen] = useState(false)
 
-  const confirm = useCallback(
-    (dialogConfig: Omit<ConfirmDialogProps, 'open' | 'onOpenChange'>) => {
-      setConfig(dialogConfig)
-      setIsOpen(true)
-    },
-    [],
+  const confirm = useCallback((next: ConfirmOptions) => {
+    setOptions(next)
+    setIsOpen(true)
+  }, [])
+
+  const confirmDialog = options && (
+    <ConfirmDialog {...options} open={isOpen} onOpenChange={setIsOpen} />
   )
 
-  const handleConfirm = useCallback(async () => {
-    if (config?.onConfirm) {
-      await config.onConfirm()
-    }
-    setIsOpen(false)
-  }, [config])
-
-  const ConfirmDialogComponent = useCallback(() => {
-    if (!config) return null
-
-    return (
-      <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <div className="flex items-center gap-3">
-              {config.variant === 'destructive' && (
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/10">
-                  <HugeiconsIcon
-                    icon={Delete02Icon}
-                    className="size-5 text-destructive"
-                  />
-                </div>
-              )}
-              <AlertDialogTitle>{config.title}</AlertDialogTitle>
-            </div>
-            <AlertDialogDescription className="mt-2">
-              {config.description}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {config.cancelText || 'Cancel'}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant={
-                config.variant === 'destructive' ? 'destructive' : 'default'
-              }
-              onClick={handleConfirm}
-            >
-              {config.confirmText || 'Continue'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    )
-  }, [config, isOpen, handleConfirm])
-
-  return { confirm, ConfirmDialogComponent }
+  return { confirm, confirmDialog }
 }

@@ -25,10 +25,10 @@ bun run format       # Run Prettier (check only)
 
 - **Framework:** TanStack Start (React 19 meta-framework with SSR via Nitro)
 - **Routing:** TanStack Router with file-based routing in `src/routes/`
-- **UI:** shadcn/ui (base-nova style, Zinc base, Violet accent, small radius)
+- **UI:** shadcn/ui (base-nova style, slate tones, coral for unread; tokens in `src/styles.css`)
 - **Base Components:** @base-ui/react (headless component primitives)
 - **Rich Text Editor:** Tiptap
-- **Font:** Geist
+- **Font:** Figtree (system-ui is the fallback)
 - **Icons:** HugeIcons
 - **Styling:** Tailwind CSS v4
 - **Testing:** Vitest
@@ -61,11 +61,7 @@ This enables deployment on:
 
 ### Configuration
 
-Simple env-based config. Users just set:
-
-```env
-JMAP_URL=https://mail.example.com
-```
+Env-based config. Users set the variables under [Environment Variables](#environment-variables).
 
 Auth is per-user via login flow.
 
@@ -100,17 +96,25 @@ src/
 │   │   ├── types.ts                          # JMAP type definitions (Email, Mailbox, etc.)
 │   │   └── methods.ts                        # typed method helpers (Email/get, Mailbox/query, etc.)
 │   └── utils.ts                              # cn() utility
+├── lib/mail-format.ts                        # dates, sizes, names (UTC until hydrated)
 ├── hooks/
-│   └── use-keyboard-shortcuts.ts             # keyboard shortcut handler (j/k, r, a, etc.)
+│   ├── use-keyboard-shortcuts.ts             # key handler + the list for the shortcuts dialog
+│   └── use-theme.ts                          # reads and sets the `dark` class on <html>
 └── components/
+    ├── brand.tsx                              # wing mark + wordmark
+    ├── plumage.tsx                            # feather drawing on the login page
     ├── mail/
-    │   ├── mailbox-list.tsx                   # sidebar mailbox navigation
-    │   ├── message-list.tsx                   # email list with hover actions
+    │   ├── mailbox-context.tsx                # list state + every message action (optimistic, undo)
+    │   ├── folder-pane.tsx                    # brand, new message, folders, account (rail or drawer)
+    │   ├── mailbox-list.tsx                   # folder navigation
+    │   ├── message-list.tsx                   # messages grouped by date
     │   ├── message-list-item.tsx              # individual message row
-    │   ├── message-view.tsx                   # email detail/reading pane
-    │   ├── compose.tsx                        # compose/reply form
+    │   ├── message-view.tsx                   # reading pane and its tools
+    │   ├── message-body.tsx                   # sandboxed HTML / plain text body
+    │   ├── inline-reply.tsx                   # reply or forward under the message
+    │   ├── compose.tsx                        # message form (page or inline)
     │   ├── rich-text-editor.tsx               # Tiptap rich text editor for compose
-    │   └── search.tsx                         # email search component
+    │   └── search.tsx                         # search field; the query lives in `?q=`
     └── ui/                                    # shadcn/ui components
 ```
 
@@ -119,17 +123,17 @@ src/
 ### Session Discovery
 
 ```
-GET https://{JMAP_URL}/.well-known/jmap
+GET {JMAP_URL}/.well-known/jmap
 ```
 
 Returns session object with capabilities, account IDs, and API URL.
 
-### Core JMAP Methods to Implement
+### Core JMAP Methods
 
 **Mailbox operations:**
 
 - `Mailbox/get` - fetch all mailboxes (inbox, sent, drafts, trash, etc.)
-- `Mailbox/query` - search/filter mailboxes
+- `Mailbox/query` - not implemented; mailboxes load through `Mailbox/get`
 - `Mailbox/set` - create, update, delete mailboxes
 
 **Email operations:**
@@ -201,15 +205,15 @@ Study mail0 (github.com/Mail-0/Mail-0) for UI/UX patterns. Key elements to adopt
 
 ### Layout
 
-- **Desktop:** Three-column layout (mailbox sidebar | message list | message view)
-- **Tablet:** Two-column with collapsible sidebar
-- **Mobile:** Single column with navigation stack
+- **From 1280px:** Three columns (folders | message list | message)
+- **From 768px:** Two columns; folders open as a drawer
+- **Below 768px:** One screen at a time; message tools sit in a bottom bar
 
 ### Core UI Patterns
 
 1. **Minimal chrome** - no heavy borders, generous whitespace
 2. **Hover actions** - archive, delete, mark read/unread appear on message row hover
-3. **Sender avatars** - generated from initials or gravatar for visual scanning
+3. **Joined panes** - a selected folder or message takes the colour of the pane it opens (`pane-tab` in `src/styles.css`)
 4. **Compact density toggle** - power users want more messages visible
 5. **Keyboard shortcuts:**
    - `j/k` - navigate messages
@@ -225,26 +229,29 @@ Study mail0 (github.com/Mail-0/Mail-0) for UI/UX patterns. Key elements to adopt
 
 ### Theme
 
-- **Base:** Zinc
-- **Accent:** Violet (selected items, unread indicators, primary actions)
+- **Base:** Slate in three steps, from the plumage of the rock dove: folders, list, message
+- **Signal:** Coral, for unread mail only
+- **Primary actions:** Dark slate (pale slate in dark mode)
 - **Style:** Nova
 - **Radius:** Small
-- **Font:** Geist
+- **Font:** Figtree
 
 ## v1 Scope (MVP)
 
 ### Include
 
-- [ ] Login / authentication with Stalwart
-- [ ] Mailbox list (inbox, sent, drafts, trash, spam, custom folders)
-- [ ] Message list with pagination/infinite scroll
-- [ ] Message detail view (HTML + plain text rendering)
-- [ ] Compose / Reply / Reply All / Forward
-- [ ] Mark read/unread, star/unstar
-- [ ] Move to folder, delete, archive
-- [ ] Search emails
-- [ ] Dark mode
-- [ ] Mobile responsive
+- [x] Login / authentication with Stalwart
+- [x] Mailbox list (inbox, sent, drafts, trash, spam, custom folders)
+- [x] Message list pagination ("Show older messages" raises `?show=`)
+- [x] Message detail view (HTML + plain text rendering)
+- [x] Compose / Reply / Reply All / Forward
+- [x] Mark read/unread, star/unstar
+- [x] Delete, archive
+- [x] Move to folder
+- [x] Search emails (all folders)
+- [x] Keyboard shortcuts
+- [x] Dark mode
+- [x] Mobile responsive
 - [ ] Docker image for self-hosting
 
 ### Defer to Later
@@ -263,6 +270,8 @@ Study mail0 (github.com/Mail-0/Mail-0) for UI/UX patterns. Key elements to adopt
 
 ### Docker (primary)
 
+No Dockerfile exists yet. Intended shape:
+
 ```dockerfile
 FROM node:20-alpine AS builder
 # build steps
@@ -280,8 +289,9 @@ EXPOSE 3000
 ### Environment Variables
 
 ```env
-JMAP_URL=https://mail.example.com    # Stalwart JMAP endpoint
-SESSION_SECRET=random-secret-here     # for cookie encryption
+JMAP_URL=https://mail.example.com                # Stalwart JMAP endpoint, including the scheme
+SESSION_SECRET=your-secret-at-least-32-chars     # cookie encryption; at least 32 characters
+BYPASS_AUTH=true                                 # optional, local only: skip login and use mock data
 ```
 
 ## Open Source

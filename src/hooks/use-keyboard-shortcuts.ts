@@ -1,222 +1,71 @@
-import { useCallback, useEffect } from 'react'
-import { useRouter } from '@tanstack/react-router'
-import { toast } from 'sonner'
-import {
-  archiveEmailFn,
-  deleteEmailFn,
-  markAsReadFn,
-  markAsUnreadFn,
-  toggleStarFn,
-} from '@/server/jmap'
+import { useEffect, useRef } from 'react'
 
-interface KeyboardShortcutsOptions {
-  emails?: Array<{ id: string; keywords: Record<string, boolean> }>
-  selectedIndex?: number
-  onSelectPrevious?: () => void
-  onSelectNext?: () => void
-  onSelect?: (index: number) => void
-}
+export type ShortcutHandlers = Partial<Record<string, () => void>>
 
 /**
- * Keyboard shortcuts hook for email navigation and actions
+ * Runs a handler for a single key press, e.g. `{ j: next, '#': remove }`.
  *
- * Shortcuts:
- * - j/k: Navigate messages down/up
- * - r: Reply
- * - a: Reply all
- * - f: Forward
- * - e: Archive
- * - #: Delete
- * - c: Compose
- * - Escape: Close/back
- * - s: Star/unstar
- * - u: Mark as unread
+ * Keys are left alone while the reader types, while a dialog or menu is open,
+ * and when a modifier is held, so Cmd+C still copies.
  */
-export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
-  const router = useRouter()
-  const {
-    emails = [],
-    selectedIndex = -1,
-    onSelectPrevious,
-    onSelectNext,
-    onSelect,
-  } = options
+export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
+  const latest = useRef(handlers)
+  useEffect(() => {
+    latest.current = handlers
+  })
 
-  const handleKeyDown = useCallback(
-    async (event: KeyboardEvent) => {
-      // Don't handle shortcuts when typing in inputs
-      const target = event.target as HTMLElement
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat) return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
       if (
-        target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.tagName === 'SELECT' ||
-        target.isContentEditable
+        event.target instanceof Element &&
+        event.target.closest(
+          'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="alertdialog"], [role="menu"]',
+        )
       ) {
         return
       }
-
-      const selectedEmail = selectedIndex >= 0 ? emails[selectedIndex] : null
-
-      switch (event.key) {
-        case 'j':
-          // Next message
-          if (onSelectNext) {
-            event.preventDefault()
-            onSelectNext()
-          }
-          break
-
-        case 'k':
-          // Previous message
-          if (onSelectPrevious) {
-            event.preventDefault()
-            onSelectPrevious()
-          }
-          break
-
-        case 'c':
-          // Compose
-          event.preventDefault()
-          router.navigate({ to: '/mail/compose' })
-          break
-
-        case 'r':
-          // Reply
-          if (selectedEmail) {
-            event.preventDefault()
-            router.navigate({
-              to: '/mail/compose',
-              search: { replyTo: selectedEmail.id },
-            })
-          }
-          break
-
-        case 'a':
-          // Reply all
-          if (selectedEmail) {
-            event.preventDefault()
-            router.navigate({
-              to: '/mail/compose',
-              search: { replyTo: selectedEmail.id, replyAll: true },
-            })
-          }
-          break
-
-        case 'f':
-          // Forward
-          if (selectedEmail) {
-            event.preventDefault()
-            router.navigate({
-              to: '/mail/compose',
-              search: { forward: selectedEmail.id },
-            })
-          }
-          break
-
-        case 'e':
-          // Archive
-          if (selectedEmail) {
-            event.preventDefault()
-            try {
-              await archiveEmailFn({ data: { emailId: selectedEmail.id } })
-              toast.success('Email archived')
-              router.invalidate()
-            } catch {
-              toast.error('Failed to archive email')
-            }
-          }
-          break
-
-        case '#':
-          // Delete
-          if (selectedEmail) {
-            event.preventDefault()
-            try {
-              await deleteEmailFn({ data: { emailId: selectedEmail.id } })
-              toast.success('Email moved to trash')
-              router.invalidate()
-            } catch {
-              toast.error('Failed to delete email')
-            }
-          }
-          break
-
-        case 's':
-          // Star/unstar
-          if (selectedEmail) {
-            event.preventDefault()
-            const isStarred = selectedEmail.keywords['$flagged']
-            try {
-              await toggleStarFn({
-                data: { emailId: selectedEmail.id, starred: !isStarred },
-              })
-              toast.success(isStarred ? 'Unstarred' : 'Starred')
-              router.invalidate()
-            } catch {
-              toast.error('Failed to update star')
-            }
-          }
-          break
-
-        case 'u':
-          // Mark as unread
-          if (selectedEmail) {
-            event.preventDefault()
-            const isRead = selectedEmail.keywords['$seen']
-            try {
-              if (isRead) {
-                await markAsUnreadFn({ data: { emailId: selectedEmail.id } })
-                toast.success('Marked as unread')
-              } else {
-                await markAsReadFn({ data: { emailId: selectedEmail.id } })
-                toast.success('Marked as read')
-              }
-              router.invalidate()
-            } catch {
-              toast.error('Failed to update read status')
-            }
-          }
-          break
-
-        case 'Escape':
-          // Close/back
-          event.preventDefault()
-          router.history.back()
-          break
-
-        case 'Enter':
-          // Open selected email
-          if (selectedEmail && onSelect) {
-            event.preventDefault()
-            onSelect(selectedIndex)
-          }
-          break
-      }
-    },
-    [router, emails, selectedIndex, onSelectPrevious, onSelectNext, onSelect],
-  )
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyDown])
+      const handler = latest.current[event.key]
+      if (!handler) return
+      event.preventDefault()
+      handler()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
 }
 
-/**
- * Get keyboard shortcut help text
- */
-export function getKeyboardShortcuts() {
-  return [
-    { key: 'j', description: 'Next message' },
-    { key: 'k', description: 'Previous message' },
-    { key: 'c', description: 'Compose new email' },
-    { key: 'r', description: 'Reply' },
-    { key: 'a', description: 'Reply all' },
-    { key: 'f', description: 'Forward' },
-    { key: 'e', description: 'Archive' },
-    { key: '#', description: 'Delete' },
-    { key: 's', description: 'Star/unstar' },
-    { key: 'u', description: 'Toggle read/unread' },
-    { key: 'Esc', description: 'Go back' },
-  ]
-}
+/** Listed in the shortcuts dialog, grouped by what they act on */
+export const SHORTCUTS: Array<{
+  group: string
+  keys: Array<{ key: string; description: string }>
+}> = [
+  {
+    group: 'Move around',
+    keys: [
+      { key: 'j', description: 'Next message' },
+      { key: 'k', description: 'Previous message' },
+      { key: '/', description: 'Search' },
+      { key: 'Esc', description: 'Back to the list' },
+    ],
+  },
+  {
+    group: 'Write',
+    keys: [
+      { key: 'c', description: 'New message' },
+      { key: 'r', description: 'Reply' },
+      { key: 'a', description: 'Reply to all' },
+      { key: 'f', description: 'Forward' },
+    ],
+  },
+  {
+    group: 'File the open message',
+    keys: [
+      { key: 'e', description: 'Archive' },
+      { key: '#', description: 'Delete' },
+      { key: 's', description: 'Add or remove star' },
+      { key: 'u', description: 'Mark as read or unread' },
+    ],
+  },
+]

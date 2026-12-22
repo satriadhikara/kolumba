@@ -24,10 +24,6 @@ Kolumba is a purpose-built webmail client for Stalwart Mail Server. Unlike gener
 - **Responsive** - Works on desktop, tablet, and mobile
 - **Self-Hostable** - Deploy via Docker or serverless platforms
 
-## Screenshots
-
-_Coming soon_
-
 ## Quick Start
 
 ### Prerequisites
@@ -105,7 +101,7 @@ Kolumba supports deployment to:
 - **Routing:** [TanStack Router](https://tanstack.com/router) (file-based)
 - **UI:** [shadcn/ui](https://ui.shadcn.com/) with Tailwind CSS v4
 - **Icons:** [HugeIcons](https://hugeicons.com/)
-- **Font:** [Geist](https://vercel.com/font)
+- **Font:** [Figtree](https://github.com/erikdkennedy/figtree)
 - **Protocol:** JMAP ([RFC 8620](https://datatracker.ietf.org/doc/html/rfc8620), [RFC 8621](https://datatracker.ietf.org/doc/html/rfc8621))
 
 ## Architecture

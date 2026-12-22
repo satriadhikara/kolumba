@@ -7,10 +7,13 @@
 import { createServerFn } from '@tanstack/react-start'
 import { redirect } from '@tanstack/react-router'
 import {
+  destroyMockEmail,
   getMockEmail,
+  getMockMailboxes,
   mockEmailList,
   mockIdentities,
-  mockMailboxes,
+  moveMockEmail,
+  setMockKeyword,
 } from './mock-data'
 import { isSessionValid, useAppSession } from './session'
 import type { Email, EmailListItem, Identity, Mailbox } from '@/lib/jmap/types'
@@ -58,7 +61,7 @@ async function getAuthenticatedClient() {
  */
 export const getMailboxesFn = createServerFn({ method: 'GET' }).handler(
   async (): Promise<Array<Mailbox>> => {
-    if (BYPASS_AUTH) return mockMailboxes
+    if (BYPASS_AUTH) return getMockMailboxes()
 
     const { client, accountId } = await getAuthenticatedClient()
     const result = await MailboxMethods.getAll(client, accountId)
@@ -188,7 +191,10 @@ export const getEmailFn = createServerFn({ method: 'GET' })
 export const markAsReadFn = createServerFn({ method: 'POST' })
   .inputValidator((data: { emailId: string }) => data)
   .handler(async ({ data }) => {
-    if (BYPASS_AUTH) return { success: true }
+    if (BYPASS_AUTH) {
+      setMockKeyword(data.emailId, '$seen', true)
+      return { success: true }
+    }
 
     const { client, accountId } = await getAuthenticatedClient()
     await EmailMethods.addKeyword(client, accountId, data.emailId, '$seen')
@@ -201,7 +207,10 @@ export const markAsReadFn = createServerFn({ method: 'POST' })
 export const markAsUnreadFn = createServerFn({ method: 'POST' })
   .inputValidator((data: { emailId: string }) => data)
   .handler(async ({ data }) => {
-    if (BYPASS_AUTH) return { success: true }
+    if (BYPASS_AUTH) {
+      setMockKeyword(data.emailId, '$seen', false)
+      return { success: true }
+    }
 
     const { client, accountId } = await getAuthenticatedClient()
     await EmailMethods.removeKeyword(client, accountId, data.emailId, '$seen')
@@ -214,7 +223,10 @@ export const markAsUnreadFn = createServerFn({ method: 'POST' })
 export const toggleStarFn = createServerFn({ method: 'POST' })
   .inputValidator((data: { emailId: string; starred: boolean }) => data)
   .handler(async ({ data }) => {
-    if (BYPASS_AUTH) return { success: true }
+    if (BYPASS_AUTH) {
+      setMockKeyword(data.emailId, '$flagged', data.starred)
+      return { success: true }
+    }
 
     const { client, accountId } = await getAuthenticatedClient()
 
@@ -238,7 +250,10 @@ export const toggleStarFn = createServerFn({ method: 'POST' })
 export const moveEmailFn = createServerFn({ method: 'POST' })
   .inputValidator((data: { emailId: string; toMailboxId: string }) => data)
   .handler(async ({ data }) => {
-    if (BYPASS_AUTH) return { success: true }
+    if (BYPASS_AUTH) {
+      moveMockEmail(data.emailId, data.toMailboxId)
+      return { success: true }
+    }
 
     const { client, accountId } = await getAuthenticatedClient()
     await EmailMethods.move(client, accountId, data.emailId, data.toMailboxId)
@@ -251,7 +266,11 @@ export const moveEmailFn = createServerFn({ method: 'POST' })
 export const deleteEmailFn = createServerFn({ method: 'POST' })
   .inputValidator((data: { emailId: string; permanent?: boolean }) => data)
   .handler(async ({ data }) => {
-    if (BYPASS_AUTH) return { success: true }
+    if (BYPASS_AUTH) {
+      if (data.permanent) destroyMockEmail(data.emailId)
+      else moveMockEmail(data.emailId, 'mb-trash')
+      return { success: true }
+    }
 
     const { client, accountId } = await getAuthenticatedClient()
 
@@ -279,7 +298,10 @@ export const deleteEmailFn = createServerFn({ method: 'POST' })
 export const archiveEmailFn = createServerFn({ method: 'POST' })
   .inputValidator((data: { emailId: string }) => data)
   .handler(async ({ data }) => {
-    if (BYPASS_AUTH) return { success: true }
+    if (BYPASS_AUTH) {
+      moveMockEmail(data.emailId, 'mb-archive')
+      return { success: true }
+    }
 
     const { client, accountId } = await getAuthenticatedClient()
     const mailboxes = await MailboxMethods.getAll(client, accountId)

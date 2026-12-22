@@ -11,6 +11,9 @@ import appCss from '../styles.css?url'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Toaster } from '@/components/ui/sonner'
 import { ErrorView } from '@/components/error-view'
+import { Brand } from '@/components/brand'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -29,12 +32,26 @@ export const Route = createRootRoute({
         name: 'description',
         content: 'Modern open-source webmail client for Stalwart mail server',
       },
+      {
+        name: 'theme-color',
+        media: '(prefers-color-scheme: light)',
+        content: '#b9c6d1',
+      },
+      {
+        name: 'theme-color',
+        media: '(prefers-color-scheme: dark)',
+        content: '#0e1318',
+      },
     ],
     links: [
       {
         rel: 'stylesheet',
         href: appCss,
       },
+      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+      { rel: 'apple-touch-icon', href: '/logo192.png' },
+      { rel: 'manifest', href: '/manifest.json' },
     ],
   }),
   errorComponent: RootError,
@@ -54,7 +71,7 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -75,7 +92,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="antialiased">
         {children}
-        <div className="noise-overlay" aria-hidden="true" />
         <TanStackDevtools
           config={{
             position: 'bottom-right',
@@ -99,11 +115,16 @@ function RootError({ error, reset }: ErrorComponentProps) {
 
 function NotFound() {
   return (
-    <div className="h-screen flex flex-col items-center justify-center text-center p-6">
-      <h1 className="text-4xl font-bold mb-2">404</h1>
-      <p className="text-lg text-muted-foreground mb-6">Page not found</p>
-      <a href="/mail/inbox" className="text-sm text-primary hover:underline">
-        Go to Inbox
+    <div className="flex min-h-dvh flex-col items-start bg-card px-6 pt-6 md:px-9">
+      <Brand />
+      <h1 className="mt-20 text-3xl leading-tight font-semibold">
+        There is no page at this address
+      </h1>
+      <a
+        href="/mail/inbox"
+        className={cn(buttonVariants({ size: 'lg' }), 'mt-6')}
+      >
+        Go to inbox
       </a>
     </div>
   )
