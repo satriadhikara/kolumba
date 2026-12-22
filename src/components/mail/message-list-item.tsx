@@ -1,284 +1,181 @@
-import {
-  Link,
-  useParams,
-  useRouter,
-  useRouterState,
-} from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
+import { Link } from '@tanstack/react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
-  Archive02Icon,
+  Archive03Icon,
+  Attachment01Icon,
   Delete02Icon,
-  MailIcon,
+  Mail01Icon,
   MailOpen01Icon,
   StarIcon,
 } from '@hugeicons/core-free-icons'
-import { toast } from 'sonner'
+import { useMailbox } from './mailbox-context'
 import type { EmailListItem } from '@/lib/jmap/types'
-import { cn } from '@/lib/utils'
-import { JMAPKeywords } from '@/lib/jmap/types'
+import { IconButton } from '@/components/ui/icon-button'
 import {
-  archiveEmailFn,
-  deleteEmailFn,
-  markAsReadFn,
-  markAsUnreadFn,
-  toggleStarFn,
-} from '@/server/jmap'
-import { useConfirmDialog } from '@/components/ui/confirm-dialog'
-import { getAvatarGradient, getInitials } from '@/lib/avatar'
+  displayName,
+  shortDate,
+  subjectOf,
+  useTimeZone,
+} from '@/lib/mail-format'
+import { cn } from '@/lib/utils'
 
 interface MessageListItemProps {
   email: EmailListItem
-  isTrash?: boolean
+  mailboxId: string
+  search: { q?: string; show?: number }
 }
 
-function formatDate(dateString: string): string {
-  const date = new Date(dateString)
-  const now = new Date()
-  const isToday = date.toDateString() === now.toDateString()
-  const isThisYear = date.getFullYear() === now.getFullYear()
+export function MessageListItem({
+  email,
+  mailboxId,
+  search,
+}: MessageListItemProps) {
+  const mailbox = useMailbox()
+  const timeZone = useTimeZone()
+  const row = useRef<HTMLDivElement>(null)
 
-  if (isToday) {
-    return date.toLocaleTimeString(undefined, {
-      hour: 'numeric',
-      minute: '2-digit',
-    })
-  }
+  const isOpen = mailbox.openId === email.id
+  const isRead = mailbox.isRead(email)
+  const isStarred = mailbox.isStarred(email)
+  const isLeaving = mailbox.isLeaving(email.id)
+  const inTrash = mailbox.isInTrash(email)
 
-  if (isThisYear) {
-    return date.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-    })
-  }
+  const folders = mailbox.mailboxes.filter((m) => email.mailboxIds[m.id])
+  // Your own name on every row says nothing; the recipient does
+  const isOutgoing = folders.some(
+    (m) => m.role === 'sent' || m.role === 'drafts',
+  )
+  const person = isOutgoing
+    ? email.to?.length
+      ? `To ${email.to.map(displayName).join(', ')}`
+      : 'No recipient yet'
+    : displayName(email.from?.[0])
 
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
-
-function getSenderDisplay(from: EmailListItem['from']): string {
-  if (!from || from.length === 0) return 'Unknown'
-  const sender = from[0]!
-  return sender.name || sender.email
-}
-
-export function MessageListItem({ email, isTrash }: MessageListItemProps) {
-  const router = useRouter()
-  const params = useParams({ from: '/_authed/mail/$mailboxId' })
-  const currentMessageId = useRouterState({
-    select: (state) => {
-      const msgMatch = state.matches.find(
-        (m) => m.routeId === '/_authed/mail/$mailboxId/$messageId',
-      )
-      return msgMatch ? msgMatch.params.messageId : undefined
-    },
-  })
-  const isRead = email.keywords[JMAPKeywords.SEEN]
-  const isStarred = email.keywords[JMAPKeywords.FLAGGED]
-  const isSelected = currentMessageId === email.id
-
-  const senderName = getSenderDisplay(email.from)
-  const initials = getInitials(senderName)
-  const avatarGradient = getAvatarGradient(senderName)
-
-  const { confirm, ConfirmDialogComponent } = useConfirmDialog()
-
-  const handleToggleStar = async (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    try {
-      await toggleStarFn({ data: { emailId: email.id, starred: !isStarred } })
-      router.invalidate()
-    } catch {
-      toast.error('Failed to update star')
-    }
-  }
-
-  const handleToggleRead = async (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    try {
-      if (isRead) {
-        await markAsUnreadFn({ data: { emailId: email.id } })
-      } else {
-        await markAsReadFn({ data: { emailId: email.id } })
-      }
-      router.invalidate()
-    } catch {
-      toast.error('Failed to update read status')
-    }
-  }
-
-  const handleArchive = async (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    try {
-      await archiveEmailFn({ data: { emailId: email.id } })
-      toast.success('Email archived')
-      router.invalidate()
-    } catch {
-      toast.error('Failed to archive email')
-    }
-  }
-
-  const handleDelete = async (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-
-    const isCurrentEmail = currentMessageId === email.id
-
-    if (isTrash) {
-      confirm({
-        title: 'Delete permanently?',
-        description:
-          'This email will be permanently deleted and cannot be recovered.',
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-        variant: 'destructive',
-        onConfirm: async () => {
-          try {
-            await deleteEmailFn({
-              data: { emailId: email.id, permanent: true },
-            })
-            toast.success('Email deleted permanently')
-            if (isCurrentEmail) {
-              router.navigate({
-                to: '/mail/$mailboxId',
-                params: { mailboxId: params.mailboxId },
-              })
-            } else {
-              router.invalidate()
-            }
-          } catch {
-            toast.error('Failed to delete email')
-          }
-        },
-      })
-    } else {
-      try {
-        await deleteEmailFn({ data: { emailId: email.id } })
-        toast.success('Email moved to trash')
-        if (isCurrentEmail) {
-          router.navigate({
-            to: '/mail/$mailboxId',
-            params: { mailboxId: params.mailboxId },
-          })
-        } else {
-          router.invalidate()
-        }
-      } catch {
-        toast.error('Failed to delete email')
-      }
-    }
-  }
+  // Keep the open row on screen while stepping with j and k
+  useEffect(() => {
+    if (isOpen) row.current?.scrollIntoView({ block: 'nearest' })
+  }, [isOpen])
 
   return (
-    <>
-      <Link
-        to="/mail/$mailboxId/$messageId"
-        params={{ mailboxId: params.mailboxId, messageId: email.id }}
+    <li
+      className="row-collapse"
+      data-leaving={isLeaving || undefined}
+      inert={isLeaving}
+    >
+      <div
+        ref={row}
         className={cn(
-          'group relative flex gap-3 px-3 py-3 rounded-lg transition-all',
-          'hover:shadow-sm',
-          isSelected && 'bg-muted/40 shadow-sm ring-1 ring-border/50',
-          !isRead && !isSelected && 'bg-primary/[0.03]',
+          'group/row relative scroll-my-3 [--row:var(--background)]',
+          isOpen
+            ? 'z-10 [--pane:var(--card)] [--row:var(--card)] md:pane-tab max-md:mr-3 max-md:rounded-[0.625rem] max-md:bg-card'
+            : 'mr-3 rounded-[0.625rem] hover:bg-(--row) hover:[--row:color-mix(in_oklch,var(--foreground)_5%,var(--background))]',
         )}
       >
-        {/* Avatar */}
-        <div
-          className="h-10 w-10 rounded-full flex items-center justify-center shrink-0 text-sm font-medium text-white"
-          style={{ background: avatarGradient }}
+        <Link
+          to="/mail/$mailboxId/$messageId"
+          params={{ mailboxId, messageId: email.id }}
+          search={search}
+          className={cn(
+            'block rounded-[0.625rem] py-2.5 pl-7 outline-offset-[-2px]',
+            isOpen ? 'pr-7' : 'pr-4',
+          )}
         >
-          {initials}
-        </div>
+          {!isRead && (
+            <span className="absolute top-[1.125rem] left-2.5 size-2 rounded-full bg-signal">
+              <span className="sr-only">Unread</span>
+            </span>
+          )}
 
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <span className="flex items-baseline gap-3">
             <span
-              className={cn('truncate text-[13px]', !isRead && 'font-semibold')}
-            >
-              {senderName}
-            </span>
-
-            {/* Star - always visible */}
-            {!isTrash && (
-              <button
-                onClick={handleToggleStar}
-                className={cn(
-                  'shrink-0 p-0.5 rounded transition-colors',
-                  isStarred
-                    ? 'text-yellow-500'
-                    : 'text-muted-foreground/30 hover:text-muted-foreground/60',
-                )}
-                title={isStarred ? 'Unstar' : 'Star'}
-              >
-                <HugeiconsIcon
-                  icon={StarIcon}
-                  className={cn('h-3.5 w-3.5', isStarred && 'fill-current')}
-                />
-              </button>
-            )}
-
-            <span className="ml-auto text-xs text-muted-foreground shrink-0">
-              {formatDate(email.receivedAt)}
-            </span>
-          </div>
-
-          <div
-            className={cn(
-              'truncate text-[13px]',
-              !isRead ? 'text-foreground font-medium' : 'text-foreground',
-            )}
-          >
-            {email.subject || '(No subject)'}
-          </div>
-
-          <div className="relative flex items-center">
-            <div className="truncate text-xs text-muted-foreground/80 flex-1 group-hover:[mask-image:linear-gradient(to_right,black_0%,black_60%,transparent_100%)]">
-              {email.preview}
-            </div>
-
-            {/* Actions overlay on hover */}
-            <div className="hidden group-hover:flex items-center gap-0.5 absolute right-0 top-0 bottom-0 pl-8 bg-gradient-to-r from-transparent via-muted/60 to-muted rounded-r-lg">
-              <button
-                onClick={handleToggleRead}
-                className="p-1.5 rounded-md hover:bg-background/80 transition-colors"
-                title={isRead ? 'Mark as unread' : 'Mark as read'}
-              >
-                <HugeiconsIcon
-                  icon={isRead ? MailIcon : MailOpen01Icon}
-                  className="h-4 w-4"
-                />
-              </button>
-
-              {!isTrash && (
-                <button
-                  onClick={handleArchive}
-                  className="p-1.5 rounded-md hover:bg-background/80 transition-colors"
-                  title="Archive"
-                >
-                  <HugeiconsIcon icon={Archive02Icon} className="h-4 w-4" />
-                </button>
+              className={cn(
+                'flex-1 truncate text-[0.9375rem]',
+                isRead ? 'font-medium' : 'font-bold',
               )}
+            >
+              {person}
+            </span>
+            {isStarred && (
+              <HugeiconsIcon
+                icon={StarIcon}
+                className="size-3.5 shrink-0 self-center fill-current text-star"
+                aria-label="Starred"
+              />
+            )}
+            <time
+              dateTime={email.receivedAt}
+              className="shrink-0 text-[0.8125rem] text-muted-foreground tabular-nums"
+            >
+              {shortDate(email.receivedAt, timeZone)}
+            </time>
+          </span>
 
-              <button
-                onClick={handleDelete}
-                className={cn(
-                  'p-1.5 rounded-md hover:bg-background/80 transition-colors',
-                  isTrash && 'hover:text-destructive',
-                )}
-                title={isTrash ? 'Delete permanently' : 'Delete'}
-              >
-                <HugeiconsIcon icon={Delete02Icon} className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
+          <span className="mt-0.5 flex items-center gap-2 text-[0.9375rem]">
+            <span
+              className={cn(
+                'flex-1 truncate',
+                isRead ? 'text-foreground/85' : 'font-semibold',
+              )}
+            >
+              {subjectOf(email)}
+            </span>
+            {email.hasAttachment && (
+              <HugeiconsIcon
+                icon={Attachment01Icon}
+                strokeWidth={1.75}
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-label="Has attachments"
+              />
+            )}
+          </span>
+
+          <span className="mt-0.5 flex gap-3 text-sm text-muted-foreground">
+            <span className="flex-1 truncate">{email.preview}</span>
+            {search.q && folders[0] && (
+              <span className="shrink-0">in {folders[0].name}</span>
+            )}
+          </span>
+        </Link>
+
+        <div
+          className={cn(
+            'absolute top-1 hidden rounded-lg bg-(--row) pl-1 group-focus-within/row:flex group-hover/row:flex pointer-coarse:hidden!',
+            isOpen ? 'right-4' : 'right-1.5',
+          )}
+        >
+          <IconButton
+            size="icon-sm"
+            icon={StarIcon}
+            label={isStarred ? 'Remove star' : 'Add star'}
+            onClick={() => mailbox.setStarred(email, !isStarred)}
+            iconClassName={cn('size-4', isStarred && 'fill-current text-star')}
+          />
+          <IconButton
+            size="icon-sm"
+            icon={isRead ? Mail01Icon : MailOpen01Icon}
+            label={isRead ? 'Mark as unread' : 'Mark as read'}
+            onClick={() => mailbox.setRead(email, !isRead)}
+            iconClassName="size-4"
+          />
+          {!folders.some((m) => m.role === 'archive') && (
+            <IconButton
+              size="icon-sm"
+              icon={Archive03Icon}
+              label="Archive"
+              onClick={() => mailbox.archive(email)}
+              iconClassName="size-4"
+            />
+          )}
+          <IconButton
+            size="icon-sm"
+            icon={Delete02Icon}
+            label={inTrash ? 'Delete for good' : 'Delete'}
+            onClick={() => mailbox.remove(email)}
+            iconClassName="size-4"
+          />
         </div>
-      </Link>
-      <ConfirmDialogComponent />
-    </>
+      </div>
+    </li>
   )
 }

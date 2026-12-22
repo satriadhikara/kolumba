@@ -1,80 +1,77 @@
-import { useCallback, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
-import {
-  Cancel01Icon,
-  Loading01Icon,
-  Search01Icon,
-} from '@hugeicons/core-free-icons'
-import type { EmailListItem } from '@/lib/jmap/types'
-import { Input } from '@/components/ui/input'
-import { searchEmailsFn } from '@/server/jmap'
+import { Cancel01Icon, Search01Icon } from '@hugeicons/core-free-icons'
+import { IconButton } from '@/components/ui/icon-button'
+import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts'
 
 interface SearchProps {
-  onResults: (emails: Array<EmailListItem> | null) => void
-  onClose: () => void
+  mailboxId: string
+  /** The search on screen, if there is one */
+  query: string | undefined
 }
 
-export function Search({ onResults, onClose }: SearchProps) {
-  const [query, setQuery] = useState('')
-  const [isSearching, setIsSearching] = useState(false)
+/** The query lives in the address, so results survive a reload and Back */
+export function Search({ mailboxId, query = '' }: SearchProps) {
+  const navigate = useNavigate()
+  const input = useRef<HTMLInputElement>(null)
+  const [text, setText] = useState(query)
 
-  const handleSearch = useCallback(
-    async (searchQuery: string) => {
-      if (!searchQuery.trim()) {
-        onResults(null)
-        return
-      }
+  useEffect(() => setText(query), [query])
+  useKeyboardShortcuts({ '/': () => input.current?.select() })
 
-      setIsSearching(true)
-      try {
-        const result = await searchEmailsFn({ data: { query: searchQuery } })
-        onResults(result.emails)
-      } catch (error) {
-        console.error('Search failed:', error)
-        onResults([])
-      } finally {
-        setIsSearching(false)
-      }
-    },
-    [onResults],
-  )
+  const search = (q: string) =>
+    navigate({
+      to: '/mail/$mailboxId',
+      params: { mailboxId },
+      search: { q: q.trim() || undefined },
+    })
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    handleSearch(query)
-  }
-
-  const handleClear = () => {
-    setQuery('')
-    onResults(null)
-    onClose()
+  const clear = () => {
+    setText('')
+    if (query) search('')
+    input.current?.focus()
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-2">
-      <div className="relative flex-1">
-        <HugeiconsIcon
-          icon={isSearching ? Loading01Icon : Search01Icon}
-          className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+    <form
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault()
+        search(text)
+      }}
+      className="relative"
+    >
+      <HugeiconsIcon
+        icon={Search01Icon}
+        strokeWidth={1.75}
+        className="pointer-events-none absolute top-1/2 left-3 size-[1.125rem] -translate-y-1/2 text-muted-foreground"
+      />
+      <input
+        ref={input}
+        type="text"
+        enterKeyHint="search"
+        aria-label="Search all folders"
+        placeholder="Search all folders"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          if (text) clear()
+          else event.currentTarget.blur()
+        }}
+        className="h-10 w-full rounded-lg bg-foreground/7 pr-10 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring md:text-[0.9375rem] pointer-coarse:h-11"
+      />
+      {text && (
+        <IconButton
+          icon={Cancel01Icon}
+          label="Clear search"
+          onClick={clear}
+          className="absolute top-1/2 right-0.5 -translate-y-1/2 pointer-coarse:right-0"
+          iconClassName="size-4"
         />
-        <Input
-          type="search"
-          placeholder="Search emails..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="pl-10 pr-10 rounded-full shadow-inner shadow-black/[0.03]"
-          autoFocus
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={handleClear}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-          >
-            <HugeiconsIcon icon={Cancel01Icon} className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+      )}
     </form>
   )
 }

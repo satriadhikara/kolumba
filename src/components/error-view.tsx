@@ -1,10 +1,4 @@
 import { useRouter } from '@tanstack/react-router'
-import { HugeiconsIcon } from '@hugeicons/react'
-import {
-  Alert02Icon,
-  ArrowLeftIcon,
-  RefreshIcon,
-} from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 
 interface ErrorViewProps {
@@ -16,41 +10,37 @@ export function ErrorView({ error, reset }: ErrorViewProps) {
   const router = useRouter()
 
   const handleRetry = () => {
-    if (reset) {
-      reset()
-    } else {
-      router.invalidate()
-    }
+    reset?.()
+    router.invalidate()
   }
 
-  const handleGoBack = () => {
-    router.navigate({ to: '/mail/$mailboxId', params: { mailboxId: 'inbox' } })
-  }
+  const reason = error instanceof Error ? error.message : ''
 
   return (
-    <div className="h-full flex flex-col items-center justify-center text-center p-6">
-      <div className="h-12 w-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
-        <HugeiconsIcon
-          icon={Alert02Icon}
-          className="h-6 w-6 text-destructive"
-        />
-      </div>
-
-      <h2 className="text-lg font-semibold mb-2">Something went wrong</h2>
-
-      <p className="text-sm text-muted-foreground mb-6 max-w-md">
-        {(error instanceof Error && error.message) ||
-          'An unexpected error occurred. Please try again.'}
+    <div role="alert" className="h-full max-w-xl px-5 pt-20 md:px-6 lg:px-9">
+      <h1 className="text-2xl leading-tight font-semibold">
+        This page did not load
+      </h1>
+      <p className="mt-2 text-[0.9375rem] wrap-anywhere text-muted-foreground">
+        {reason
+          ? `The server answered: ${reason}`
+          : 'The cause is unknown. Loading it again often helps.'}
       </p>
-
-      <div className="flex gap-3">
-        <Button variant="outline" size="sm" onClick={handleGoBack}>
-          <HugeiconsIcon icon={ArrowLeftIcon} className="h-4 w-4 mr-2" />
-          Go to Inbox
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button size="lg" onClick={handleRetry}>
+          Load again
         </Button>
-        <Button size="sm" onClick={handleRetry}>
-          <HugeiconsIcon icon={RefreshIcon} className="h-4 w-4 mr-2" />
-          Try again
+        <Button
+          variant="ghost"
+          size="lg"
+          onClick={() =>
+            router.navigate({
+              to: '/mail/$mailboxId',
+              params: { mailboxId: 'inbox' },
+            })
+          }
+        >
+          Go to inbox
         </Button>
       </div>
     </div>
