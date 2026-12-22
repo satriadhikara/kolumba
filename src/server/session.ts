@@ -26,6 +26,18 @@ export type SessionData = {
   username: string
 }
 
+/**
+ * Minimal session shape safe to expose to the browser
+ */
+export type ClientSession = Pick<SessionData, 'username'>
+
+/**
+ * Project server session data to the browser-safe ClientSession shape
+ */
+export function toClientSession(session: SessionData): ClientSession {
+  return { username: session.username }
+}
+
 const SESSION_SECRET = process.env.SESSION_SECRET
 
 if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
