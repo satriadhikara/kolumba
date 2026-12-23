@@ -2,10 +2,11 @@
   "name": "webmail",
   "private": true,
   "type": "module",
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "dev": "vite dev --port 3000",
     "build": "vite build",
+    "compile": "NITRO_PRESET=bun vite build && bun compile --no-script .output/server/index.mjs --asset .output/public --outfile .output/kolumba",
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint",
