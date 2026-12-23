@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { useMailbox } from './mailbox-context'
-import { MessageListItem } from './message-list-item'
-import type { EmailListItem } from '@/lib/jmap/types'
 import { buttonVariants } from '@/components/ui/button'
 import { dateGroup, useTimeZone } from '@/lib/mail-format'
 import { cn } from '@/lib/utils'
+import { useMailbox } from './mailbox-context'
+import { MessageListItem } from './message-list-item'
+import type { EmailListItem } from '@/lib/jmap/types'
 
 export const PAGE_SIZE = 50
 

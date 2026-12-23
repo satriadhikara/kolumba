@@ -16,13 +16,6 @@ import {
   MoreHorizontalIcon,
   StarIcon,
 } from '@hugeicons/core-free-icons'
-import { mailboxIcon, sortMailboxes } from './mailbox-list'
-import { useMailbox } from './mailbox-context'
-import { MessageBody } from './message-body'
-import { InlineReply } from './inline-reply'
-import type { IconSvgElement } from '@hugeicons/react'
-import type { ReplyMode } from './mailbox-context'
-import type { Email, EmailAddress } from '@/lib/jmap/types'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -39,6 +32,13 @@ import {
   useTimeZone,
 } from '@/lib/mail-format'
 import { cn } from '@/lib/utils'
+import { mailboxIcon, sortMailboxes } from './mailbox-list'
+import { useMailbox } from './mailbox-context'
+import { MessageBody } from './message-body'
+import { InlineReply } from './inline-reply'
+import type { IconSvgElement } from '@hugeicons/react'
+import type { ReplyMode } from './mailbox-context'
+import type { Email, EmailAddress } from '@/lib/jmap/types'
 
 const people = (addresses: Array<EmailAddress> | null) =>
   addresses?.map(displayName).join(', ')

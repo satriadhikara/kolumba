@@ -13,12 +13,12 @@ import {
   TextStrikethroughIcon,
   TextUnderlineIcon,
 } from '@hugeicons/core-free-icons'
-import type { Editor } from '@tiptap/react'
-import type { IconSvgElement } from '@hugeicons/react'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import type { IconSvgElement } from '@hugeicons/react'
+import type { Editor } from '@tiptap/react'
 
 interface RichTextEditorProps {
   /** The text to start from; the editor owns it afterwards */

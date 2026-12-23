@@ -5,10 +5,10 @@
 
 import { createServerFn } from '@tanstack/react-start'
 import { redirect } from '@tanstack/react-router'
+import { JMAPClientError, discoverJMAPSession } from '@/lib/jmap/client'
 import { mockSession } from './mock-data'
 import { isSessionValid, toClientSession, useAppSession } from './session'
 import type { ClientSession } from './session'
-import { JMAPClientError, discoverJMAPSession } from '@/lib/jmap/client'
 
 const BYPASS_AUTH = process.env.BYPASS_AUTH === 'true'
 
@@ -17,7 +17,7 @@ const BYPASS_AUTH = process.env.BYPASS_AUTH === 'true'
  * Validates credentials by fetching JMAP session, then stores session data
  */
 export const loginFn = createServerFn({ method: 'POST' })
-  .inputValidator((data: { username: string; password: string }) => data)
+  .validator((data: { username: string; password: string }) => data)
   .handler(async ({ data }) => {
     if (BYPASS_AUTH) return { success: true }
 

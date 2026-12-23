@@ -1,7 +1,7 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router'
-import type { ErrorComponentProps } from '@tanstack/react-router'
 import { requireAuthFn } from '@/server/auth'
 import { ErrorView } from '@/components/error-view'
+import type { ErrorComponentProps } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authed')({
   beforeLoad: async () => {

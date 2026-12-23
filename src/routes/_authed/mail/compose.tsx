@@ -1,14 +1,14 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Menu01Icon } from '@hugeicons/core-free-icons'
-import type { ErrorComponentProps } from '@tanstack/react-router'
-import type { ComposeMode } from '@/components/mail/compose'
-import type { Email } from '@/lib/jmap/types'
 import { getEmailFn, getIdentitiesFn } from '@/server/jmap'
 import { Compose } from '@/components/mail/compose'
 import { ComposePending } from '@/components/mail/pending'
 import { useShell } from '@/components/mail/shell-context'
 import { IconButton } from '@/components/ui/icon-button'
 import { ErrorView } from '@/components/error-view'
+import type { Email } from '@/lib/jmap/types'
+import type { ComposeMode } from '@/components/mail/compose'
+import type { ErrorComponentProps } from '@tanstack/react-router'
 
 type ComposeSearch = {
   replyTo?: string

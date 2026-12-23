@@ -10,8 +10,8 @@ import {
   SpamIcon,
   StarIcon,
 } from '@hugeicons/core-free-icons'
-import type { Mailbox } from '@/lib/jmap/types'
 import { cn } from '@/lib/utils'
+import type { Mailbox } from '@/lib/jmap/types'
 
 const roleIcons: Record<string, typeof InboxIcon> = {
   inbox: InboxIcon,

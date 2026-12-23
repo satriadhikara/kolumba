@@ -9,8 +9,6 @@ import {
   MailOpen01Icon,
   StarIcon,
 } from '@hugeicons/core-free-icons'
-import { useMailbox } from './mailbox-context'
-import type { EmailListItem } from '@/lib/jmap/types'
 import { IconButton } from '@/components/ui/icon-button'
 import {
   displayName,
@@ -19,6 +17,8 @@ import {
   useTimeZone,
 } from '@/lib/mail-format'
 import { cn } from '@/lib/utils'
+import { useMailbox } from './mailbox-context'
+import type { EmailListItem } from '@/lib/jmap/types'
 
 interface MessageListItemProps {
   email: EmailListItem

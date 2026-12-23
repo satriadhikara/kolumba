@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
-import type { ErrorComponentProps } from '@tanstack/react-router'
 import { getMailboxesFn } from '@/server/jmap'
 import { FolderPane } from '@/components/mail/folder-pane'
 import { ListPending, RailPending } from '@/components/mail/pending'
@@ -9,6 +8,7 @@ import { ShortcutsDialog } from '@/components/mail/shortcuts-dialog'
 import { ErrorView } from '@/components/error-view'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts'
+import type { ErrorComponentProps } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authed/mail')({
   loader: async () => {

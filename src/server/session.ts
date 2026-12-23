@@ -3,7 +3,8 @@
  * Handles secure HTTP-only cookie sessions for JMAP authentication
  */
 
-import { useSession } from '@tanstack/react-start/server'
+import { appendResponseHeader, getRequest } from '@tanstack/react-start/server'
+import { H3Event, useSession } from 'h3'
 
 /**
  * Session data stored in HTTP-only cookie
@@ -46,12 +47,27 @@ if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
   )
 }
 
+/** One h3 event per request, so repeated reads unseal the cookie only once */
+const requestEvents = new WeakMap<Request, H3Event>()
+
 /**
  * Get the application session
- * Session data is stored server-side in an encrypted HTTP-only cookie
+ * Session data is stored in an encrypted HTTP-only cookie
+ *
+ * TanStack Start has no session helper of its own, so h3 seals the cookie and
+ * every Set-Cookie it writes is copied to the Start response.
  */
-export function useAppSession() {
-  return useSession<SessionData>({
+export async function useAppSession() {
+  const request = getRequest()
+  const event = requestEvents.get(request) ?? new H3Event(request)
+  requestEvents.set(request, event)
+
+  const sendCookies = () => {
+    const cookies = event.res.headers.getSetCookie()
+    if (cookies.length > 0) appendResponseHeader('set-cookie', cookies)
+  }
+
+  const session = await useSession<SessionData>(event, {
     name: 'kolumba-session',
     password: SESSION_SECRET || 'development-secret-change-in-production!!',
     cookie: {
@@ -61,6 +77,19 @@ export function useAppSession() {
       maxAge: 7 * 24 * 60 * 60, // 7 days
     },
   })
+  sendCookies()
+
+  return {
+    data: session.data,
+    update: async (data: SessionData) => {
+      await session.update(data)
+      sendCookies()
+    },
+    clear: async () => {
+      await session.clear()
+      sendCookies()
+    },
+  }
 }
 
 /**

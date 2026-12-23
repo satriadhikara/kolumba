@@ -9,8 +9,6 @@ import {
   UnfoldMoreIcon,
 } from '@hugeicons/core-free-icons'
 import { toast } from 'sonner'
-import { MailboxList } from './mailbox-list'
-import type { Mailbox } from '@/lib/jmap/types'
 import { logoutFn } from '@/server/auth'
 import { setTheme, useTheme } from '@/hooks/use-theme'
 import { Brand } from '@/components/brand'
@@ -22,6 +20,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { MailboxList } from './mailbox-list'
+import type { Mailbox } from '@/lib/jmap/types'
 
 interface FolderPaneProps {
   mailboxes: Array<Mailbox>

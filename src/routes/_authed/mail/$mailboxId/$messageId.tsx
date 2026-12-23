@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-import type { ErrorComponentProps } from '@tanstack/react-router'
-import type { ReplyMode } from '@/components/mail/mailbox-context'
 import { getEmailFn } from '@/server/jmap'
 import { MessageView } from '@/components/mail/message-view'
 import { MessagePending } from '@/components/mail/pending'
 import { ErrorView } from '@/components/error-view'
+import type { ReplyMode } from '@/components/mail/mailbox-context'
+import type { ErrorComponentProps } from '@tanstack/react-router'
 
 const replyModes: ReadonlyArray<unknown> = ['reply', 'all', 'forward']
 
