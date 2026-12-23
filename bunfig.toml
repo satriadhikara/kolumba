@@ -2,3 +2,6 @@
 # Only install package versions published at least 7 days ago, so a
 # compromised release has time to be caught upstream before it lands here.
 minimumReleaseAge = 604800
+
+[test]
+environment = "jsdom"

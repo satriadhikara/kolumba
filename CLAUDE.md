@@ -13,12 +13,12 @@ Kolumba is a purpose-built webmail client for Stalwart mail server. Unlike gener
 ```bash
 bun run dev          # Start dev server on port 3000
 bun run build        # Production build
-bun run test         # Run tests (Vitest)
-bun run lint         # Run ESLint
-bun run typecheck    # Type-check with tsc
-bun run check        # Format with Prettier and fix ESLint issues
+bun run test         # Run tests (bun test)
+bun run lint         # Run bun lint (reads eslint.config.js)
+bun run typecheck    # Type-check with bun check
+bun run check        # Format with bun fmt and fix lint issues
 bun run preview      # Preview production build
-bun run format       # Run Prettier (check only)
+bun run format       # Run bun fmt (check only)
 ```
 
 ## Tech Stack
@@ -31,7 +31,7 @@ bun run format       # Run Prettier (check only)
 - **Font:** Figtree (system-ui is the fallback)
 - **Icons:** HugeIcons
 - **Styling:** Tailwind CSS v4
-- **Testing:** Vitest
+- **Testing:** bun test
 - **Protocol:** JMAP (RFC 8620, RFC 8621)
 - **Target server:** Stalwart Mail Server
 

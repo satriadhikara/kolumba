@@ -28,7 +28,7 @@ Kolumba is a purpose-built webmail client for Stalwart Mail Server. Unlike gener
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) (v1.5+) or Node.js (v20+)
+- [Bun](https://bun.sh/) (v1.5+)
 - A running [Stalwart Mail Server](https://stalw.art/) instance with JMAP enabled
 
 > **New to Stalwart?** See our [Stalwart Setup Guide](docs/stalwart-setup.md) for step-by-step instructions on setting up Stalwart Mail Server with Docker, configuring JMAP, and creating user accounts.
