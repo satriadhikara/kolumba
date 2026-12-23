@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Compose } from './compose'
-import type { ReplyMode } from './mailbox-context'
-import type { Email, Identity } from '@/lib/jmap/types'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getIdentitiesFn } from '@/server/jmap'
+import { Compose } from './compose'
+import type { ReplyMode } from './mailbox-context'
+import type { Email, Identity } from '@/lib/jmap/types'
 
 const composeMode = {
   reply: 'reply',

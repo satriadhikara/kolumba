@@ -5,7 +5,7 @@
 Modern open-source webmail client for [Stalwart Mail Server](https://stalw.art/), built on the JMAP protocol.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.0-blue.svg)
 ![React](https://img.shields.io/badge/React-19-blue.svg)
 
 ## About

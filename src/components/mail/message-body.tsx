@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useHydrated } from '@tanstack/react-router'
 import figtreeLatin from '@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url'
-import type { Email, EmailBodyPart } from '@/lib/jmap/types'
 import { useTheme } from '@/hooks/use-theme'
+import type { Email, EmailBodyPart } from '@/lib/jmap/types'
 
 function readBody(email: Email): { html: string | null; text: string | null } {
   const valueOf = (part: EmailBodyPart | undefined) =>

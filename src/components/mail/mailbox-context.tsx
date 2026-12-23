@@ -8,7 +8,6 @@ import {
 } from 'react'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import type { EmailListItem, Mailbox } from '@/lib/jmap/types'
 import { JMAPKeywords } from '@/lib/jmap/types'
 import {
   archiveEmailFn,
@@ -19,6 +18,7 @@ import {
   toggleStarFn,
 } from '@/server/jmap'
 import { useConfirmDialog } from '@/components/ui/confirm-dialog'
+import type { EmailListItem, Mailbox } from '@/lib/jmap/types'
 
 /** The parts of a message the actions need; list items and full emails fit */
 export type MailItem = Pick<EmailListItem, 'id' | 'keywords' | 'mailboxIds'>

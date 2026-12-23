@@ -7,13 +7,13 @@ import {
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
-import appCss from '../styles.css?url'
-import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Toaster } from '@/components/ui/sonner'
 import { ErrorView } from '@/components/error-view'
 import { Brand } from '@/components/brand'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import appCss from '../styles.css?url'
+import type { ErrorComponentProps } from '@tanstack/react-router'
 
 export const Route = createRootRoute({
   head: () => ({

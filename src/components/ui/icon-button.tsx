@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from '@hugeicons/react'
-import type { IconSvgElement } from '@hugeicons/react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import type { IconSvgElement } from '@hugeicons/react'
 
 interface IconButtonProps extends React.ComponentProps<typeof Button> {
   icon: IconSvgElement

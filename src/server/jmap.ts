@@ -6,6 +6,13 @@
 
 import { createServerFn } from '@tanstack/react-start'
 import { redirect } from '@tanstack/react-router'
+import { createJMAPClient, resetCallIdCounter } from '@/lib/jmap/client'
+import {
+  EmailMethods,
+  EmailSubmissionMethods,
+  IdentityMethods,
+  MailboxMethods,
+} from '@/lib/jmap/methods'
 import {
   destroyMockEmail,
   getMockEmail,
@@ -17,13 +24,6 @@ import {
 } from './mock-data'
 import { isSessionValid, useAppSession } from './session'
 import type { Email, EmailListItem, Identity, Mailbox } from '@/lib/jmap/types'
-import { createJMAPClient, resetCallIdCounter } from '@/lib/jmap/client'
-import {
-  EmailMethods,
-  EmailSubmissionMethods,
-  IdentityMethods,
-  MailboxMethods,
-} from '@/lib/jmap/methods'
 
 const BYPASS_AUTH = process.env.BYPASS_AUTH === 'true'
 
@@ -73,7 +73,7 @@ export const getMailboxesFn = createServerFn({ method: 'GET' }).handler(
  * Create a new mailbox
  */
 export const createMailboxFn = createServerFn({ method: 'POST' })
-  .inputValidator((data: { name: string; parentId?: string }) => data)
+  .validator((data: { name: string; parentId?: string }) => data)
   .handler(async ({ data }) => {
     if (BYPASS_AUTH) return { id: 'mock-new', name: data.name }
 
@@ -100,7 +100,7 @@ export const createMailboxFn = createServerFn({ method: 'POST' })
  * Delete a mailbox
  */
 export const deleteMailboxFn = createServerFn({ method: 'POST' })
-  .inputValidator((data: { mailboxId: string }) => data)
+  .validator((data: { mailboxId: string }) => data)
   .handler(async ({ data }) => {
     if (BYPASS_AUTH) return { success: true }
 
@@ -127,7 +127,7 @@ export const deleteMailboxFn = createServerFn({ method: 'POST' })
  * Get emails for a mailbox with pagination
  */
 export const getEmailsFn = createServerFn({ method: 'GET' })
-  .inputValidator(
+  .validator(
     (data: { mailboxId: string; limit?: number; position?: number }) => data,
   )
   .handler(
@@ -171,7 +171,7 @@ export const getEmailsFn = createServerFn({ method: 'GET' })
  * Get a single email with full content
  */
 export const getEmailFn = createServerFn({ method: 'GET' })
-  .inputValidator((data: { emailId: string }) => data)
+  .validator((data: { emailId: string }) => data)
   .handler(async ({ data }): Promise<Email | null> => {
     if (BYPASS_AUTH) return getMockEmail(data.emailId)
 
@@ -189,7 +189,7 @@ export const getEmailFn = createServerFn({ method: 'GET' })
  * Mark email as read
  */
 export const markAsReadFn = createServerFn({ method: 'POST' })
-  .inputValidator((data: { emailId: string }) => data)
+  .validator((data: { emailId: string }) => data)
   .handler(async ({ data }) => {
     if (BYPASS_AUTH) {
       setMockKeyword(data.emailId, '$seen', true)
@@ -205,7 +205,7 @@ export const markAsReadFn = createServerFn({ method: 'POST' })
  * Mark email as unread
  */
 export const markAsUnreadFn = createServerFn({ method: 'POST' })
-  .inputValidator((data: { emailId: string }) => data)
+  .validator((data: { emailId: string }) => data)
   .handler(async ({ data }) => {
     if (BYPASS_AUTH) {
       setMockKeyword(data.emailId, '$seen', false)
@@ -221,7 +221,7 @@ export const markAsUnreadFn = createServerFn({ method: 'POST' })
  * Toggle star/flag on email
  */
 export const toggleStarFn = createServerFn({ method: 'POST' })
-  .inputValidator((data: { emailId: string; starred: boolean }) => data)
+  .validator((data: { emailId: string; starred: boolean }) => data)
   .handler(async ({ data }) => {
     if (BYPASS_AUTH) {
       setMockKeyword(data.emailId, '$flagged', data.starred)
@@ -248,7 +248,7 @@ export const toggleStarFn = createServerFn({ method: 'POST' })
  * Move email to a different mailbox
  */
 export const moveEmailFn = createServerFn({ method: 'POST' })
-  .inputValidator((data: { emailId: string; toMailboxId: string }) => data)
+  .validator((data: { emailId: string; toMailboxId: string }) => data)
   .handler(async ({ data }) => {
     if (BYPASS_AUTH) {
       moveMockEmail(data.emailId, data.toMailboxId)
@@ -264,7 +264,7 @@ export const moveEmailFn = createServerFn({ method: 'POST' })
  * Move email to trash (or permanently delete if already in trash)
  */
 export const deleteEmailFn = createServerFn({ method: 'POST' })
-  .inputValidator((data: { emailId: string; permanent?: boolean }) => data)
+  .validator((data: { emailId: string; permanent?: boolean }) => data)
   .handler(async ({ data }) => {
     if (BYPASS_AUTH) {
       if (data.permanent) destroyMockEmail(data.emailId)
@@ -296,7 +296,7 @@ export const deleteEmailFn = createServerFn({ method: 'POST' })
  * Archive email (move to archive folder)
  */
 export const archiveEmailFn = createServerFn({ method: 'POST' })
-  .inputValidator((data: { emailId: string }) => data)
+  .validator((data: { emailId: string }) => data)
   .handler(async ({ data }) => {
     if (BYPASS_AUTH) {
       moveMockEmail(data.emailId, 'mb-archive')
@@ -320,7 +320,7 @@ export const archiveEmailFn = createServerFn({ method: 'POST' })
  * Search emails
  */
 export const searchEmailsFn = createServerFn({ method: 'GET' })
-  .inputValidator(
+  .validator(
     (data: { query: string; mailboxId?: string; limit?: number }) => data,
   )
   .handler(
@@ -380,7 +380,7 @@ export const getIdentitiesFn = createServerFn({ method: 'GET' }).handler(
  * Send an email
  */
 export const sendEmailFn = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     (data: {
       identityId: string
       to: Array<{ name?: string; email: string }>
@@ -495,7 +495,7 @@ export const sendEmailFn = createServerFn({ method: 'POST' })
  * Save draft
  */
 export const saveDraftFn = createServerFn({ method: 'POST' })
-  .inputValidator(
+  .validator(
     (data: {
       to?: Array<{ name?: string; email: string }>
       cc?: Array<{ name?: string; email: string }>

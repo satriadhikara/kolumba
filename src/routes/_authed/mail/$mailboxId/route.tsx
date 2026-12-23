@@ -6,7 +6,6 @@ import {
 } from '@tanstack/react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Menu01Icon, QuillWrite01Icon } from '@hugeicons/core-free-icons'
-import type { ErrorComponentProps } from '@tanstack/react-router'
 import { getEmailsFn, getMailboxesFn, searchEmailsFn } from '@/server/jmap'
 import { MailboxProvider, useMailbox } from '@/components/mail/mailbox-context'
 import { MessageList, PAGE_SIZE } from '@/components/mail/message-list'
@@ -18,6 +17,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts'
 import { cn } from '@/lib/utils'
+import type { ErrorComponentProps } from '@tanstack/react-router'
 
 type MailboxSearch = {
   /** Search text; the list then shows matches from every folder */

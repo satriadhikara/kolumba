@@ -7,8 +7,8 @@ import {
   Loading03Icon,
   MultiplicationSignCircleIcon,
 } from '@hugeicons/core-free-icons'
-import type { ToasterProps } from 'sonner'
 import { useTheme } from '@/hooks/use-theme'
+import type { ToasterProps } from 'sonner'
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const theme = useTheme()
